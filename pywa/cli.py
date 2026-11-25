@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import itertools
+import logging
 import os
 import pathlib
 import sys
@@ -20,9 +21,10 @@ import httpx
 
 from . import __version__ as pywa_version
 from ._logging import (
-    ENV_ACCESS_LOG,
-    ENV_LOG_LEVEL,
+    LOG_FORMATS,
+    current_log_summary,
     emit_banner,
+    export_logging_env,
     setup_console_logging,
 )
 from .client import WhatsApp
@@ -199,31 +201,51 @@ def serve_application(
 
     host = uvicorn_kwargs.get("host", "127.0.0.1")
     port = uvicorn_kwargs.get("port", 8000)
-    log_level = uvicorn_kwargs.pop("log_level", None) or "info"
-    access_log = uvicorn_kwargs.pop("access_log", True)
+    log_level = uvicorn_kwargs.pop("log_level", None)
+    access_log = uvicorn_kwargs.pop("access_log", None)
+    log_format = uvicorn_kwargs.pop("log_format", None)
     http_log = uvicorn_kwargs.pop("http_log", False)
+    show_pid = (workers or 1) > 1
 
     # `--reload`/multi-worker runs spawn a subprocess that re-imports the app fresh, so
-    # the env var is what actually reaches the worker; this direct call only styles the
+    # the env vars are what actually reach the worker; this direct call only styles the
     # parent/reloader process's own logs (e.g. its "watching for changes" messages).
-    os.environ[ENV_LOG_LEVEL] = log_level
-    os.environ[ENV_ACCESS_LOG] = "1" if access_log else "0"
-    setup_console_logging(log_level, access_log=access_log)
+    export_logging_env(
+        level=log_level,
+        access_log=access_log,
+        log_format=log_format,
+        show_pid=show_pid,
+    )
+    setup_console_logging(
+        log_level, access_log=access_log, log_format=log_format, show_pid=show_pid
+    )
 
     mode = "development" if command == "dev" else "production"
+    level_name, access_on = current_log_summary()
     banner_lines = [
-        f"🚀  Starting Pywa in {mode} mode",
-        f"📦  Module Path:  {sys_path}",
-        f"🔍  App Instance: {base_import_string}",
-        f"🌐  Server URL:   http://{host}:{port}",
-        f"📝  Log Level:    {log_level}",
-        f"🧾  Access Log:   {'on' if access_log else 'off'}",
+        f"Pywa · {mode} mode",
+        f"App      {base_import_string}",
+        f"Server   http://{host}:{port}",
+        f"Path     {sys_path}",
+        f"Logs     {level_name} (access log {'on' if access_on else 'off'})",
     ]
     if http_log:
-        banner_lines.append("🌍  HTTP Log:     on")
+        banner_lines.append("HTTP     logging on")
     if command == "dev":
-        banner_lines.append("⚠️  Auto-reload:  Enabled (Use 'pywa run' for production)")
-    emit_banner(banner_lines)
+        banner_lines.append("Reload   on (use `pywa run` for production)")
+    if log_format == "json":
+        # a plain-text banner would break the JSON lines
+        logging.getLogger("pywa.cli").info(
+            "Starting Pywa in %s mode: app=%s server=http://%s:%s log_level=%s access_log=%s",
+            mode,
+            base_import_string,
+            host,
+            port,
+            level_name,
+            "on" if access_on else "off",
+        )
+    else:
+        emit_banner(banner_lines)
 
     clean_kwargs = {k: v for k, v in uvicorn_kwargs.items() if v is not None}
 
@@ -502,14 +524,23 @@ def main() -> None:
         "--log-level",
         type=str,
         choices=["critical", "error", "warning", "info", "debug", "trace"],
-        help="Log level. Default: info. `debug` and `trace` may include personal data from your users.",
+        help="Log level. Default: info, unless your app configured the `pywa` logger or the root logger itself. "
+        "`debug` and `trace` may include personal data from your users.",
     )
     serve_parser.add_argument(
         "--access-log",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=None,
         help="Enable/Disable pywa's access log: one line per handled update or Flow request "
-        "(e.g. `Message(text) wamid.X -> callback (0.5ms)`). Default: on.",
+        "(e.g. `Message(text) wamid.X -> callback (0.5ms)`). Default: on, unless your app configured "
+        "the `pywa.access` logger itself.",
+    )
+    serve_parser.add_argument(
+        "--log-format",
+        type=str,
+        choices=LOG_FORMATS,
+        help="Log line format. `json` prints one JSON object per line (for log aggregators). "
+        "Default: text. Ignored if your app configured logging handlers itself.",
     )
     serve_parser.add_argument(
         "--http-log",

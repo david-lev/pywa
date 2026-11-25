@@ -14,17 +14,17 @@ from typing import TYPE_CHECKING
 from . import _helpers as helpers
 from . import errors, handlers, utils
 from ._logging import (
-    ENV_LOG_LEVEL,
     TRACE,
-    access_log_from_env,
     access_logger,
     bind_update_logger,
     compact_repr,
+    current_log_summary,
     describe_raw_update,
     describe_update,
     emit_banner,
+    export_logging_env,
     get_update_hash,
-    setup_console_logging,
+    setup_console_logging_from_env,
     update_context,
 )
 from .errors import PywaDeprecationWarning, PywaWarning
@@ -109,9 +109,7 @@ class Server:
         # multiple workers. Configuring logging here (rather than only where `run()`/the
         # CLI are invoked) guarantees it's applied in the process that actually handles
         # requests, not just in a parent/reloader process that never sees any traffic.
-        setup_console_logging(
-            os.environ.get(ENV_LOG_LEVEL, "info"), access_log=access_log_from_env()
-        )
+        setup_console_logging_from_env()
         if self._server_type is not None:
             raise ValueError(
                 "When providing a custom `server` instance to the WhatsApp client, pywa assumes you will handle the webhook routes and server setup yourself. "
@@ -143,7 +141,10 @@ class Server:
             StarletteApp(lifespan=lifespan),
             utils.CustomServerType.STARLETTE,
         )
+        has_flow_handlers = bool(self._flow_handlers_to_register)
         self._register_routes()
+        if not has_flow_handlers and not any(self._handlers.values()):
+            _logger.warning("No handlers are registered: all updates will be ignored")
         return self._server
 
     def run(
@@ -151,7 +152,7 @@ class Server:
         *,
         host: str = "127.0.0.1",
         port: int = 8000,
-        log_level: str | int = "info",
+        log_level: str | int | None = None,
     ) -> None:
         """
         Run the server to listen for incoming webhooks.
@@ -173,11 +174,10 @@ class Server:
         Args:
             host: The host address to bind the server to (default: ``127.0.0.1``).
             port: The port number to listen on (default: ``8000``).
-            log_level: The console log level for pywa's own logs and uvicorn's logs
-             (default: ``"info"``). One of ``"critical"``, ``"error"``, ``"warning"``,
-             ``"info"``, ``"debug"`` or ``"trace"``. Debug/trace output may include
-             personal data from your users (phone numbers, names, message content) -
-             avoid enabling it in production.
+            log_level: The log level of pywa's logs (``"critical"``, ``"error"``, ``"warning"``,
+             ``"info"``, ``"debug"`` or ``"trace"``). If not given, the level you configured with
+             ``logging`` is used, else ``"info"``. Debug/trace output may include personal data
+             from your users (phone numbers, names, message content) - avoid it in production.
         """
         try:
             import uvicorn
@@ -191,17 +191,15 @@ class Server:
         # Config.configure_logging() would use it to re-set uvicorn.error/access/asgi,
         # clobbering the pinned levels setup_console_logging() (called below, via the
         # ASGI factory) just applied.
-        os.environ[ENV_LOG_LEVEL] = str(log_level)
+        export_logging_env(level=log_level)
         app = self._setup_and_get_starlette_app()
+        level_name, _ = current_log_summary()
         emit_banner(
             [
-                "🚀  Starting Pywa server",
-                f"🌐  Server URL:   http://{host}:{port}",
-                f"📝  Log Level:    {log_level}",
-                (
-                    "💡  Tip:          Use the `pywa` CLI (`pywa dev`/`pywa run`) for hot-reload, "
-                    "multi-worker support and other features (`pywa run --help`)"
-                ),
+                "Pywa server",
+                f"Server   http://{host}:{port}",
+                f"Logs     {level_name}",
+                "Tip      use `pywa dev` / `pywa run` for hot-reload and multiple workers",
             ]
         )
         uvicorn.run(
@@ -476,6 +474,8 @@ class Server:
             callback_name = getattr(
                 handler._callback, "__name__", repr(handler._callback)
             )
+            started = False
+            handled = False
             try:
                 checked_update = handler.check(self, update)
                 if checked_update is None:
@@ -483,6 +483,7 @@ class Server:
                     continue
                 log.debug("Calling '%s'", callback_name)
                 called.append(callback_name)
+                started = True
                 call_start = time.perf_counter()
                 handler._callback(self, checked_update)
                 handled = True
@@ -498,12 +499,19 @@ class Server:
                 log.debug("Continued further handling after '%s'", callback_name)
                 continue
             except Exception:
-                handled = True
-                called[-1] = f"{callback_name} (raised)"
-                log.exception(
-                    "Error occurred while '%s' was handling the update",
-                    callback_name,
-                )
+                if started:
+                    handled = True
+                    called[-1] = f"{callback_name} (raised)"
+                    log.exception(
+                        "Error occurred while '%s' was handling the update",
+                        callback_name,
+                    )
+                else:
+                    called.append(f"{callback_name} (filter raised)")
+                    log.exception(
+                        "Error occurred while checking the filters of '%s'",
+                        callback_name,
+                    )
             if handled and not self._continue_handling:
                 break
         return called
@@ -587,7 +595,13 @@ class Server:
             return _complex_fields_handlers[update_field](self, update)
 
         # noinspection PyProtectedMember
-        return handlers.Handler._handled_fields().get(update_field)
+        handler_type = handlers.Handler._handled_fields().get(update_field)
+        if handler_type is None:
+            log.warning(
+                "Unknown update field: %s. Ignoring it. Please update pywa or report this issue.",
+                update_field,
+            )
+        return handler_type
 
     def _delayed_register_callback_url(
         self: "WhatsApp",
@@ -769,9 +783,13 @@ def _handle_messages_field(
             if (handler := _INTERACTIVE_TYPES.get(interactive_type)) is not None:
                 return handler
             if interactive_type == "nfm_reply":
-                return _NFM_REPLY_TYPES.get(
-                    value["messages"][0]["interactive"]["nfm_reply"]["name"]
-                )
+                nfm_name = value["messages"][0]["interactive"]["nfm_reply"]["name"]
+                if (handler := _NFM_REPLY_TYPES.get(nfm_name)) is None:
+                    log.warning(
+                        "Unknown nfm_reply name: %s. Ignoring it. Please update pywa or report this issue.",
+                        nfm_name,
+                    )
+                return handler
             log.warning(
                 "Unknown interactive message type: %s. Fell back to MessageHandler.",
                 interactive_type,

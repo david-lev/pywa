@@ -218,6 +218,8 @@ class Server:
             callback_name = getattr(
                 handler._callback, "__name__", repr(handler._callback)
             )
+            started = False
+            handled = False
             try:
                 checked_update = await handler.acheck(self, update)
                 if checked_update is None:
@@ -225,6 +227,7 @@ class Server:
                     continue
                 log.debug("Calling '%s'", callback_name)
                 called.append(callback_name)
+                started = True
                 call_start = time.perf_counter()
                 await handler._callback(
                     self, checked_update
@@ -244,12 +247,19 @@ class Server:
                 log.debug("Continued further handling after '%s'", callback_name)
                 continue
             except Exception:
-                handled = True
-                called[-1] = f"{callback_name} (raised)"
-                log.exception(
-                    "Error occurred while '%s' was handling the update",
-                    callback_name,
-                )
+                if started:
+                    handled = True
+                    called[-1] = f"{callback_name} (raised)"
+                    log.exception(
+                        "Error occurred while '%s' was handling the update",
+                        callback_name,
+                    )
+                else:
+                    called.append(f"{callback_name} (filter raised)")
+                    log.exception(
+                        "Error occurred while checking the filters of '%s'",
+                        callback_name,
+                    )
             if handled and not self._continue_handling:
                 break
         return called

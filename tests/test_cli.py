@@ -909,15 +909,50 @@ def test_serve_application_access_and_http_log_flags(mocker, tmp_path, monkeypat
     mocker.patch("pywa.cli.discover_app_instance", return_value=("wa", fake_client))
     setup_mock = mocker.patch("pywa.cli.setup_console_logging")
     run_mock = mocker.patch("uvicorn.run")
-    monkeypatch.delenv("PYWA_ACCESS_LOG", raising=False)
+    monkeypatch.setenv(
+        "PYWA_ACCESS_LOG", "0"
+    )  # stale values from the shell are dropped
+    monkeypatch.setenv("PYWA_LOG_LEVEL", "debug")
 
     cli.serve_application(command="run", path=target)
-    assert setup_mock.call_args.kwargs["access_log"] is True
+    assert setup_mock.call_args.kwargs["access_log"] is None  # not chosen: app decides
+    assert setup_mock.call_args.args == (None,)
     assert run_mock.call_args.kwargs["access_log"] is False  # uvicorn HTTP log: off
-    assert os.environ["PYWA_ACCESS_LOG"] == "1"
+    assert "PYWA_ACCESS_LOG" not in os.environ
+    assert "PYWA_LOG_LEVEL" not in os.environ
 
     cli.serve_application(command="run", path=target, access_log=False, http_log=True)
     assert setup_mock.call_args.kwargs["access_log"] is False
     assert run_mock.call_args.kwargs["access_log"] is True  # uvicorn HTTP log: on
     assert "http_log" not in run_mock.call_args.kwargs
     assert os.environ["PYWA_ACCESS_LOG"] == "0"
+
+
+def test_serve_application_log_format_and_workers_pid(
+    mocker, tmp_path, monkeypatch, capsys
+):
+    target = tmp_path / "main.py"
+    target.write_text("")
+    fake_client = mocker.Mock(_server=None, _server_type=None, _uvicorn_workers=0)
+    mocker.patch("pywa.cli.discover_app_instance", return_value=("wa", fake_client))
+    setup_mock = mocker.patch("pywa.cli.setup_console_logging")
+    run_mock = mocker.patch("uvicorn.run")
+
+    cli.serve_application(command="run", path=target, log_format="json", workers=3)
+    assert setup_mock.call_args.kwargs["log_format"] == "json"
+    assert setup_mock.call_args.kwargs["show_pid"] is True
+    assert os.environ["PYWA_LOG_FORMAT"] == "json" and os.environ["PYWA_LOG_PID"] == "1"
+    assert "log_format" not in run_mock.call_args.kwargs  # not a uvicorn option
+    assert capsys.readouterr().err == ""  # no plain-text banner in front of JSON lines
+
+    cli.serve_application(command="run", path=target)
+    assert setup_mock.call_args.kwargs["show_pid"] is False
+    assert "PYWA_LOG_FORMAT" not in os.environ and "PYWA_LOG_PID" not in os.environ
+    assert "Pywa" in capsys.readouterr().err  # the text banner
+
+
+def test_log_format_flag_is_validated(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["pywa", "run", "--log-format", "xml"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert "invalid choice" in capsys.readouterr().err

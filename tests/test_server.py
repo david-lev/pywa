@@ -2,6 +2,7 @@ import base64
 import io
 import json
 import logging
+import os
 import pathlib
 import re
 import warnings
@@ -235,25 +236,34 @@ def test_resolve_log_level_invalid():
         resolve_log_level("nonsense")
 
 
+def _forget_setup_state():
+    for attr in ("_pywa_configured_level", "_pywa_warned_level"):
+        if hasattr(logging.getLogger("pywa"), attr):
+            delattr(logging.getLogger("pywa"), attr)
+
+
 @pytest.fixture
 def clean_logging():
     root = logging.getLogger()
     affected_loggers = [
         "pywa",
         "pywa.cli",
+        "pywa.access",
         "uvicorn.error",
         "uvicorn.access",
     ]
     original_handlers = root.handlers[:]
+    original_root_level = root.level
     original_levels = {name: logging.getLogger(name).level for name in affected_loggers}
+    for name in affected_loggers:
+        logging.getLogger(name).setLevel(logging.NOTSET)
     # pytest's own capture handlers live on root; start from a root nobody configured
     root.handlers[:] = []
-    if hasattr(logging.getLogger("pywa"), "_pywa_configured_level"):
-        del logging.getLogger("pywa")._pywa_configured_level
+    _forget_setup_state()
     yield
     root.handlers[:] = original_handlers
-    if hasattr(logging.getLogger("pywa"), "_pywa_configured_level"):
-        del logging.getLogger("pywa")._pywa_configured_level
+    root.setLevel(original_root_level)
+    _forget_setup_state()
     for name, level in original_levels.items():
         logging.getLogger(name).setLevel(level)
 
@@ -934,3 +944,152 @@ async def test_download_size_limit_async(tmp_path):
     assert not (tmp_path / "f.bin").exists()
     _, wa = _download_clients(handler, max_size=100)
     assert await wa.get_media_bytes(_MEDIA_URL) == b"x" * 100
+
+
+# --- who wins when the app configured logging itself ---
+
+
+def test_default_level_is_info_when_nothing_is_configured(clean_logging):
+    setup_console_logging(stream=io.StringIO())
+    assert logging.getLogger("pywa").getEffectiveLevel() == logging.INFO
+
+
+def test_app_set_pywa_level_beats_the_default_and_survives_repeated_setup(
+    clean_logging,
+):
+    logging.getLogger("pywa").setLevel(logging.ERROR)
+    for _ in range(2):  # the CLI parent and the uvicorn factory both call it
+        setup_console_logging(stream=io.StringIO())
+        assert logging.getLogger("pywa").getEffectiveLevel() == logging.ERROR
+
+
+def test_explicit_level_beats_app_set_level(clean_logging):
+    logging.getLogger("pywa").setLevel(logging.ERROR)
+    setup_console_logging("warning", stream=io.StringIO())
+    assert logging.getLogger("pywa").getEffectiveLevel() == logging.WARNING
+
+
+def test_default_follows_a_root_level_the_app_configured(clean_logging):
+    logging.getLogger().setLevel(logging.DEBUG)
+    stream = io.StringIO()
+    _drop_pytest_root_handlers()
+    setup_console_logging(stream=stream)
+    assert logging.getLogger("pywa").getEffectiveLevel() == logging.DEBUG
+    assert "personal data" in stream.getvalue()  # and the PII warning still fires
+
+
+def test_access_log_none_keeps_the_app_silencing_it(clean_logging):
+    logging.getLogger("pywa.access").setLevel(logging.WARNING)
+    setup_console_logging(access_log=None, stream=io.StringIO())
+    assert not logging.getLogger("pywa.access").isEnabledFor(logging.INFO)
+
+
+def test_access_log_flag_forces_it_on_or_off(clean_logging):
+    logging.getLogger("pywa.access").setLevel(logging.WARNING)
+    setup_console_logging(access_log=True, stream=io.StringIO())
+    assert logging.getLogger("pywa.access").isEnabledFor(logging.INFO)
+    setup_console_logging(access_log=False, stream=io.StringIO())
+    assert not logging.getLogger("pywa.access").isEnabledFor(logging.CRITICAL)
+
+
+def test_uvicorn_levels_the_app_set_are_kept(clean_logging):
+    logging.getLogger("uvicorn.error").setLevel(logging.DEBUG)
+    setup_console_logging(stream=io.StringIO())
+    assert logging.getLogger("uvicorn.error").level == logging.DEBUG
+
+
+def test_resolve_log_level_accepts_numeric_strings():
+    # `Server.run(log_level=logging.DEBUG)` reaches the worker as the string "10"
+    assert resolve_log_level("10") == logging.DEBUG
+
+
+def test_env_round_trip_only_carries_explicit_options(monkeypatch):
+    from pywa._logging import export_logging_env
+
+    monkeypatch.setenv("PYWA_LOG_LEVEL", "debug")  # stale value from the shell
+    monkeypatch.setenv("PYWA_ACCESS_LOG", "0")
+    export_logging_env()
+    assert not {"PYWA_LOG_LEVEL", "PYWA_ACCESS_LOG", "PYWA_LOG_FORMAT"} & set(
+        os.environ
+    )
+    export_logging_env(
+        level=logging.DEBUG, access_log=False, log_format="json", show_pid=True
+    )
+    assert os.environ["PYWA_LOG_LEVEL"] == "10"
+    assert os.environ["PYWA_ACCESS_LOG"] == "0"
+    assert os.environ["PYWA_LOG_FORMAT"] == "json"
+    assert os.environ["PYWA_LOG_PID"] == "1"
+
+
+# --- NO_COLOR, pid, JSON ---
+
+
+def test_no_color_wins_over_force_color(monkeypatch):
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    assert _color_enabled(_FakeTTYStream()) is False
+
+
+def _record(msg="hello", **extra):
+    record = logging.LogRecord("pywa.access", logging.INFO, "f.py", 1, msg, None, None)
+    record.__dict__.update(extra)
+    return record
+
+
+def test_text_format_shows_pid_only_when_asked():
+    assert f"pywa.access[{os.getpid()}]" in ColorFormatter(
+        use_color=False, show_pid=True
+    ).format(_record())
+    assert "[" not in ColorFormatter(use_color=False).format(_record()).split(":")[-2]
+
+
+def test_json_formatter_emits_one_object_with_context_as_fields():
+    import json
+
+    from pywa._logging import JsonFormatter
+
+    line = JsonFormatter().format(
+        _record(
+            "[b49a799b] [/hook] Message(text) -> h (1ms)",
+            update_hash="b49a799b" + "0" * 24,
+            endpoint="/hook",
+        )
+    )
+    data = json.loads(line)
+    assert "\n" not in line
+    assert data["message"] == "Message(text) -> h (1ms)"
+    assert (data["update"], data["endpoint"]) == ("b49a799b", "/hook")
+    assert data["level"] == "INFO" and data["logger"] == "pywa.access"
+    assert data["time"].endswith("+00:00")
+
+
+def test_json_formatter_includes_exception_and_non_ascii():
+    import json
+
+    from pywa._logging import JsonFormatter
+
+    try:
+        raise RuntimeError("boom")
+    except RuntimeError:
+        import sys
+
+        record = _record("שלום")
+        record.exc_info = sys.exc_info()
+    data = json.loads(JsonFormatter().format(record))
+    assert data["message"] == "שלום"
+    assert "RuntimeError: boom" in data["exc_info"]
+
+
+def test_setup_console_logging_json_format(clean_logging):
+    import json
+
+    _drop_pytest_root_handlers()
+    stream = io.StringIO()
+    setup_console_logging("info", stream=stream, log_format="json")
+    logging.getLogger("pywa.test_json").info("hi")
+    assert json.loads(stream.getvalue().strip().splitlines()[-1])["message"] == "hi"
+
+
+def test_setup_console_logging_rejects_unknown_format(clean_logging):
+    with pytest.raises(ValueError, match="log format"):
+        setup_console_logging(log_format="xml")

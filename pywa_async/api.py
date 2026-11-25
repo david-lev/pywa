@@ -96,7 +96,17 @@ class GraphAPIAsync(GraphAPI):
         log_api_response(_logger, method, endpoint, res, started)
         if res.status_code >= 400:
             raise WhatsAppError.from_dict(error=self._extract_error(res), response=res)
-        return res.json()
+        try:
+            return res.json()
+        except ValueError:
+            _logger.warning(
+                "%s -> %d: the response is not JSON (content-type=%s, %d bytes). Is a proxy in front of the API?",
+                describe_request(method, endpoint),
+                res.status_code,
+                res.headers.get("content-type"),
+                len(res.content),
+            )
+            raise
 
     async def get_app_access_token(
         self, client_id: int, client_secret: str

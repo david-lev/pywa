@@ -170,6 +170,7 @@ class _AsyncListeners:
         )
         if (previous := self._listeners.get(to)) is not None:
             previous.stop("replaced by a new listener")
+            _logger.debug("Replaced the existing listener for %r", to)
         self._listeners[to] = listener
         _logger.debug(
             "Listening for %r (timeout=%s, active listeners=%d)",

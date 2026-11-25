@@ -86,15 +86,16 @@ Both `pywa dev` and `pywa run` share the following options:
 - `--port <int>`: The port to bind the socket to. Default: `8000`.
 - `--app <str>`: Specify the variable name of the `WhatsApp` client instance within the script (e.g., if you set `my_wa_client = WhatsApp(...)`, pass `--app my_wa_client`). By default, Pywa auto-detects `WhatsApp` instances in the script. If multiple instances exist, you must specify which one to use with this option - otherwise, the first instance found will be used.
 - `--entrypoint <str>`: Explicit entrypoint string (e.g., `main:wa`). This overrides `path` and `--app`.
-- `--log-level <level>`: Set the logging level (choices: `critical`, `error`, `warning`, `info`, `debug`, `trace`).
-- `--access-log` / `--no-access-log`: Enable/Disable pywa's access log - one line per handled update or Flow request (e.g. `Message(text) wamid.X -> callback (0.5ms)`). Default: enabled. The lines are logged by the `pywa.access` logger.
+- `--log-level <level>`: Set the logging level (choices: `critical`, `error`, `warning`, `info`, `debug`, `trace`). Default: `info`, unless your app configured logging itself (see [Logging](#logging)).
+- `--access-log` / `--no-access-log`: Enable/Disable pywa's access log - one line per handled update or Flow request (e.g. `Message(text) wamid.X -> callback (0.5ms)`). Default: enabled, unless your app configured the `pywa.access` logger itself. The lines are logged by the `pywa.access` logger.
+- `--log-format <text|json>`: `json` prints one JSON object per line (`time`, `level`, `logger`, `pid`, `message`, plus `update` and `endpoint` for lines that belong to an update), for log aggregators. Default: `text`.
 - `--http-log` / `--no-http-log`: Enable/Disable uvicorn's raw HTTP request log (e.g. `POST /webhook 200`), which also shows requests that never become updates. Default: disabled.
 - `--ssl-keyfile <path>`: Path to an SSL key file.
 - `--ssl-certfile <path>`: Path to an SSL certificate file.
 
 ### Production-only Options (`pywa run`)
 
-- `--workers <int>`: Number of worker processes to run (this will disable the listeners feature! e.g. `msg.wait_for_reply(...)`). Default: `1`.
+- `--workers <int>`: Number of worker processes to run (this will disable the listeners feature! e.g. `msg.wait_for_reply(...)`). Default: `1`. With more than one worker, every log line carries the process id (`pywa.access[1234]`).
 - `--proxy-headers` / `--no-proxy-headers`: Enable/Disable proxy headers (`X-Forwarded-Proto`, `X-Forwarded-For`) to populate the request's URL scheme and client IP address.
 - `--forwarded-allow-ips <str>`: Comma-separated list of IPs to trust with proxy headers. Use `*` to trust all IPs.
 - `--timeout-keep-alive <int>`: Close keep-alive connections if no new data is received within this timeout (in seconds).
@@ -124,6 +125,57 @@ def on_message(_: WhatsApp, msg: types.Message):
     In modules that don't have the client, use `pywa.utils.get_logger` (`log = utils.get_logger(__name__)`) to get the same tagging. Such a logger inherits the root logger's level (`WARNING` by default), not `--log-level`, so set it yourself (e.g. `logging.getLogger(__name__).setLevel(logging.INFO)`) to see its `.info()` lines.
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+## 📝 Logging
+
+pywa logs through the standard `logging` module, under the `pywa` logger (`pywa.access` for the access log, `pywa.app` for `wa.logger`).
+
+### With the `pywa` CLI
+
+`pywa dev` and `pywa run` set up console logging for you: one line per event with a timestamp, level, logger name and the `[hash]` of the update it belongs to (colored when the output is a terminal; `NO_COLOR` and `FORCE_COLOR` are respected, with `NO_COLOR` winning). `warnings.warn(...)` calls are routed through the same output.
+
+If your app configures logging itself, pywa follows it. For each setting, the first of these that applies wins:
+
+1. **A flag you pass** (`--log-level`, `--access-log`/`--no-access-log`, `--log-format`).
+2. **What your app configured:** a level set on the `pywa` or `pywa.access` logger, or a root level set with `logging.basicConfig(level=...)`. If the root logger already has handlers, pywa adds none, so your handlers and format are used as they are (`--log-format` has no effect then).
+3. **pywa's default:** `INFO` with the access log on.
+
+```python
+import logging
+
+# keep `pywa run` quiet unless something goes wrong, without passing any flag
+logging.getLogger("pywa").setLevel(logging.WARNING)
+```
+
+!!! warning
+    `debug` and `trace` may include your users' personal data (phone numbers, names, message content). Don't use them in production or ship such logs elsewhere unredacted. pywa prints a warning when it is running at these levels.
+
+    API credentials are different: tokens, secrets, PINs and verification codes are masked in pywa's request and response logs, and in `httpx`'s own request log lines (which include the URL query string).
+
+For production log pipelines, use `--log-format json`:
+
+```bash
+pywa run main.py --workers 4 --log-format json
+```
+
+```json
+{"time": "2026-11-25T12:57:23.737+00:00", "level": "INFO", "logger": "pywa.access", "pid": 7, "message": "Message(text) wamid.…a1b2c3d4 -> on_message (0.5ms)", "update": "9e6800fa"}
+```
+
+### With your own server (FastAPI, Flask, ...)
+
+When you pass your own `server=` and run it with uvicorn, gunicorn or anything else, **pywa doesn't touch your logging configuration**. Python's defaults then apply: pywa's `WARNING` and `ERROR` lines are printed as bare text, and `INFO` lines (including the access log) are hidden. To see them, configure logging in your app, for example:
+
+```python
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)-8s %(name)s: %(message)s",
+)
+```
+
+Use `logging.getLogger("pywa").setLevel(...)` to change the level of pywa's logs alone. The `[hash]` and `[endpoint]` tags are part of the message, so they show up whatever format you choose.
 
 ## 📁 Creating a New Project
 

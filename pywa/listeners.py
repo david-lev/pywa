@@ -290,6 +290,7 @@ class _Listeners:
             # a second listener for the same identifier replaces the first, which would otherwise wait
             # until its timeout and then remove the new one
             previous.stop("replaced by a new listener")
+            _logger.debug("Replaced the existing listener for %r", to)
         self._listeners[to] = listener
         _logger.debug(
             "Listening for %r (timeout=%s, active listeners=%d)",
