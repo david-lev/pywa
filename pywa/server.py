@@ -25,6 +25,7 @@ from ._logging import (
     export_logging_env,
     get_update_hash,
     setup_console_logging_from_env,
+    unreachable_url_hint,
     update_context,
 )
 from .errors import PywaDeprecationWarning, PywaWarning
@@ -691,10 +692,11 @@ class Server:
             )
         except errors.WhatsAppError as e:
             _logger.error(
-                "Failed to register callback URL '%s' (scope=%s): %s. If you are using a slow/custom server, "
-                "increase `webhook_challenge_delay`.",
+                "Failed to register callback URL '%s' (scope=%s). %s [%s]",
                 self._callback_url,
                 self._callback_url_scope.name,
+                unreachable_url_hint(self._callback_url)
+                or "If you are using a slow/custom server, increase `webhook_challenge_delay`.",
                 e,
             )
             raise RuntimeError(

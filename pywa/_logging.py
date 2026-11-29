@@ -429,6 +429,32 @@ def url_host(url: str) -> str:
         return "<invalid url>"
 
 
+def unreachable_url_hint(url: str) -> str | None:
+    """A hint for URLs Meta cannot call (localhost, private addresses, plain http), or ``None`` for a public https URL."""
+    import ipaddress
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+    except ValueError:
+        return None
+    local = host == "localhost" or host.endswith((".localhost", ".local", ".internal"))
+    if not local:
+        try:
+            ip = ipaddress.ip_address(host)
+            local = ip.is_private or ip.is_loopback or ip.is_link_local
+        except ValueError:
+            pass
+    if not local and parts.scheme == "https":
+        return None
+    return (
+        "Meta can only call a public https URL, and this one is "
+        f"{'a local address' if local else 'not https'}. While developing, expose the server through a tunnel "
+        "(`pywa.utils.start_ngrok_tunnel`, Cloudflare Tunnel, ...); in production, use a host with an https URL."
+    )
+
+
 def format_banner(lines: list[str]) -> str:
     """Format the startup banner shared by the CLI and ``Server.run``: a title, then indented detail lines."""
     return "\n".join([lines[0], "", *(f"  {line}" for line in lines[1:])])

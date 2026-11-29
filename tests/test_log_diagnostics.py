@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from pywa import WhatsApp, _logging
-from pywa._logging import log_api_response, log_once, url_host
+from pywa._logging import log_api_response, log_once, unreachable_url_hint, url_host
 from pywa_async import WhatsApp as WhatsAppAsync
 
 _MESSAGE_UPDATE = json.loads(
@@ -81,6 +81,25 @@ def test_duplicate_update_not_logged_at_info(caplog):
     caplog.clear()
     wa.webhook_update_handler(body)
     assert "duplicate" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://localhost/webhook",
+        "https://127.0.0.1/webhook",
+        "https://192.168.1.5/webhook",
+        "http://example.com/webhook",
+        "https://bot.internal/webhook",
+    ],
+)
+def test_unreachable_url_hint_for_urls_meta_cannot_call(url):
+    assert "tunnel" in unreachable_url_hint(url)
+
+
+@pytest.mark.parametrize("url", ["https://example.com/webhook", "https://8.8.8.8/x"])
+def test_unreachable_url_hint_is_none_for_public_https(url):
+    assert unreachable_url_hint(url) is None
 
 
 # --- secrets never reach the logs ---
