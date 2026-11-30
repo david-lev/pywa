@@ -8,3 +8,5 @@ dist
 *.egg-info
 .venv
 site
+.DS_Store
+*.pem
