@@ -75,7 +75,8 @@ markdown_extensions:
     permalink: true
 - pymdownx.details
 - pymdownx.superfences
-- pymdownx.highlight
+- pymdownx.highlight:
+    pygments_lang_class: true
 - pymdownx.inlinehilite
 - pymdownx.snippets:
     base_path:

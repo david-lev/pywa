@@ -11,6 +11,15 @@ docs-mkdocs/build_zensical.sh [copy_to_dir]   # build -> site/, restore the lega
 python3 -m http.server -d site 8000            # look at it
 ```
 
+## For LLMs
+
+`tools/llms.py` runs after `postbuild.py` and turns the *rendered* pages back into Markdown (the Markdown sources only
+hold `::: pywa...` placeholders for the API reference): `<page>/index.md` next to every `<page>/index.html`,
+`llms.txt` (index of pages with a one-line description, following https://llmstxt.org) and `llms-full.txt` (the
+guides in one file; the API reference, recipes, changelog and migration pages are listed under `## Optional` in
+`llms.txt` instead, they are too large). Stdlib only; it reads the nav and `site_url` from `mkdocs.yml`, and fails the
+build if a nav page is missing or converts to nothing.
+
 ## Keeping the old Sphinx URLs working
 
 The pages live at clean URLs (`/content/client/`), but every old `.html` URL and `#anchor` still has to work.
