@@ -168,6 +168,26 @@ def test_generate_code_writes_sync_project(tmp_path):
     assert "async def" not in main_py
 
 
+def test_generate_code_writes_the_same_agents_md_for_both_flavors(tmp_path):
+    cli.generate_code(target=None, is_async=False, out_path=tmp_path / "sync")
+    cli.generate_code(target=None, is_async=True, out_path=tmp_path / "async")
+    sync = (tmp_path / "sync" / "AGENTS.md").read_text(encoding="utf-8")
+    assert sync == (tmp_path / "async" / "AGENTS.md").read_text(encoding="utf-8")
+    assert "`pywa` (sync) and `pywa_async` (async)" in sync
+    assert "About this example" not in sync
+    assert not (tmp_path / "sync" / "CLAUDE.md").exists()
+
+
+def test_agents_md_has_no_unfilled_placeholders():
+    assert "{" not in cli.build_agents_md().replace("{}", "")  # no `.format` leftovers
+
+
+def test_generate_code_keeps_existing_agents_md(tmp_path):
+    (tmp_path / "AGENTS.md").write_text("mine", encoding="utf-8")
+    cli.generate_code(target=None, is_async=True, out_path=tmp_path)
+    assert (tmp_path / "AGENTS.md").read_text(encoding="utf-8") == "mine"
+
+
 def test_generate_code_existing_file_is_not_overwritten(tmp_path, capsys):
     main_py = tmp_path / "main.py"
     main_py.write_text("existing content", encoding="utf-8")
@@ -597,7 +617,23 @@ def test_download_example_only_fetches_files_under_example_prefix(mocker, tmp_pa
         name="01-message-router", is_async=True, out_path=tmp_path, ref="master"
     )
     dest = tmp_path / "01-message-router"
-    assert sorted(p.name for p in dest.iterdir()) == ["main.py", "pyproject.toml"]
+    assert sorted(p.name for p in dest.iterdir()) == [
+        "AGENTS.md",
+        "main.py",
+        "pyproject.toml",
+    ]
+
+
+def test_download_example_injects_agent_files(mocker, tmp_path):
+    _install_router(mocker, _default_routes("master"))
+    cli.download_example(
+        name="01-message-router", is_async=False, out_path=tmp_path, ref="master"
+    )
+    dest = tmp_path / "01-message-router"
+    agents = (dest / "AGENTS.md").read_text(encoding="utf-8")
+    assert "About this example" in agents
+    assert agents.index("About this example") < agents.index("## Deploy")
+    assert not (dest / "CLAUDE.md").exists()
 
 
 def test_download_example_respects_custom_out_path(mocker, tmp_path):
@@ -956,3 +992,32 @@ def test_log_format_flag_is_validated(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         cli.main()
     assert "invalid choice" in capsys.readouterr().err
+
+
+def test_generate_code_writes_full_project(tmp_path, capsys):
+    out = tmp_path / "My Bot"
+    cli.generate_code(target=None, is_async=False, out_path=out)
+    assert {f.name for f in out.iterdir()} == {
+        "main.py",
+        "pyproject.toml",
+        ".env.example",
+        ".gitignore",
+        "AGENTS.md",
+    }
+    assert "pywa deploy" in (out / "AGENTS.md").read_text()
+    assert 'name = "my-bot"' in (out / "pyproject.toml").read_text()
+    assert "pywa[server]" in (out / "pyproject.toml").read_text()
+    assert "python-dotenv" in (out / "pyproject.toml").read_text()
+    assert "dotenv.load_dotenv()" in (out / "main.py").read_text()
+    for key in ("PYWA_PHONE_ID", "PYWA_TOKEN", "PYWA_APP_SECRET", "PYWA_VERIFY_TOKEN"):
+        assert key in (out / ".env.example").read_text()
+    assert ".env" in (out / ".gitignore").read_text().splitlines()
+    assert "pywa dev" in capsys.readouterr().out
+
+
+def test_generate_code_aborts_if_any_project_file_exists(tmp_path, capsys):
+    (tmp_path / ".gitignore").write_text("keep", encoding="utf-8")
+    cli.generate_code(target=None, is_async=True, out_path=tmp_path)
+    assert not (tmp_path / "main.py").exists()
+    assert (tmp_path / ".gitignore").read_text() == "keep"
+    assert "already exists" in capsys.readouterr().out
