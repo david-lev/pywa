@@ -38,6 +38,10 @@ handling calls — so you can focus on building your bot, not wrestling with the
 pip install -U "pywa[server]"
 ```
 
+Building with a coding agent? Give it the pywa skill (Claude Code: `/plugin marketplace add david-lev/pywa`, then
+`/plugin install pywa@pywa`; other agents: copy [`plugins/pywa/skills/pywa`](https://github.com/david-lev/pywa/tree/master/plugins/pywa/skills/pywa) into their
+skills folder). `pywa new` also writes an `AGENTS.md` into every new project.
+
 ---
 
 ## ✨ Why Pywa?

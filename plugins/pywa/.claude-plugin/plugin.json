@@ -1,0 +1,23 @@
+{
+  "name": "pywa",
+  "displayName": "Pywa",
+  "icon": "./icon.png",
+  "description": "Teaches coding agents to build WhatsApp bots with the pywa Python library.",
+  "author": {
+    "name": "David Lev",
+    "url": "https://github.com/david-lev"
+  },
+  "homepage": "https://github.com/david-lev/pywa",
+  "repository": "https://github.com/david-lev/pywa",
+  "documentationUrl": "https://pywa.readthedocs.io",
+  "supportUrl": "https://github.com/david-lev/pywa/issues",
+  "license": "MIT",
+  "keywords": [
+    "whatsapp",
+    "whatsapp-cloud-api",
+    "pywa",
+    "bot",
+    "chatbot",
+    "python"
+  ]
+}
