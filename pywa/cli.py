@@ -590,7 +590,7 @@ payload to the client and capture what it sends.
 Any host that serves the bot over public https works (`pywa run --host 0.0.0.0` behind a TLS proxy). To host it on
 Pywa Cloud (https://pywa.cloud, docs for agents: https://docs.pywa.cloud/llms.txt):
 
-- Once: `uv add pywa-cloud-cli`, then `uv run pywa login`. Then `uv run pywa deploy` from the project root.
+- Once: `uv run pywa login` (the CLI comes with `pywa[server]`). Then `uv run pywa deploy` from the project root.
   Logs: `uv run pywa cloud logs`. Status: `uv run pywa cloud status`.
 - Pywa Cloud sets `PYWA_TOKEN`, `PYWA_PHONE_ID` and `PYWA_WABA_ID` itself once a number is connected (and
   `PYWA_APP_ID`, `PYWA_APP_SECRET` when it has them), so do not set them. Your own secrets:
@@ -748,6 +748,30 @@ def download_example(
     print(f"   cd {dest_dir} && uv sync && cp .env.example .env")
 
 
+CLOUD_COMMANDS = ("cloud", "login", "logout", "whoami", "deploy")
+# Shown in `pywa --help` without importing `pywa_cloud_cli`; the real parsers replace them when one is run.
+_CLOUD_HELP = {
+    "cloud": "Manage your Pywa Cloud bots (see `pywa cloud --help`)",
+    "login": "Log in to Pywa Cloud",
+    "logout": "Forget the stored Pywa Cloud login",
+    "whoami": "Show the current Pywa Cloud login",
+    "deploy": "Build and deploy this folder to a Pywa Cloud bot",
+}
+
+
+def _import_cloud_cli():
+    """Import `pywa_cloud_cli` (part of `pywa[server]`) only when a cloud command is used, to keep the CLI fast."""
+    try:
+        import pywa_cloud_cli
+    except ModuleNotFoundError as e:
+        if e.name != "pywa_cloud_cli":
+            raise  # a broken install: show its real error
+        raise PywaCLIException(
+            "This needs the Pywa Cloud CLI: install `pywa[server]` or `pywa-cloud-cli`."
+        ) from None
+    return pywa_cloud_cli
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="pywa",
@@ -757,7 +781,8 @@ def main() -> None:
             "  pywa dev                          # Run the app in development mode with auto-reload\n"
             "  pywa run                          # Run the app in production mode\n"
             "  pywa new --async -o ./my_bot      # Create a new async Pywa project\n"
-            '  pywa send text --to 123 "Hello"   # Send a text message to a user'
+            '  pywa send text "Hello" --to 123   # Send a text message to a user\n'
+            "  pywa deploy                       # Host the bot on Pywa Cloud (see `pywa cloud --help`)"
         ),
         formatter_class=argparse.RawTextHelpFormatter,
     )
@@ -906,6 +931,25 @@ def main() -> None:
         type=float,
         help="Delay between previous and next check if application needs to be reloaded.",
     )
+    dev_parser.add_argument(
+        "--tunnel",
+        action="store_true",
+        help="Relay a Pywa Cloud bot's live webhooks to this machine (included in `pywa[server]`; needs a login). "
+        "Starts your code with the bot's live WhatsApp credentials (PYWA_TOKEN, PYWA_PHONE_ID, ...), "
+        "replacing any you have set.",
+    )
+    dev_parser.add_argument(
+        "--bot",
+        dest="tunnel_bot_id",
+        default=None,
+        help="With --tunnel: the Pywa Cloud bot id (defaults to the bot this folder is linked to).",
+    )
+    dev_parser.add_argument(
+        "--cloud-env",
+        dest="tunnel_inject_env",
+        action="store_true",
+        help="With --tunnel: also load the bot's own env vars and secrets from Pywa Cloud (variables you already set win).",
+    )
 
     # ==========================================
     # SEND PARSER
@@ -947,7 +991,7 @@ def main() -> None:
             "  You must provide credentials using --token and --phone-id,\n"
             "  or by setting the `PYWA_TOKEN` and `PYWA_PHONE_ID` environment variables.\n\n"
             "Examples:\n"
-            '  pywa send text --to 1234567890 "Hello there"\n'
+            '  pywa send text "Hello there" --to 1234567890\n'
             '  pywa send image --to 1234567890 ./cat.jpg --caption "Cute cat"\n'
             "  pywa send video --to 1234567890 https://example.com/video.mp4\n"
             '  pywa send document --to 1234567890 ~/Documents/passport.pdf --filename "My Passport"\n'
@@ -1092,8 +1136,40 @@ def main() -> None:
         default="master",
         help="Git branch/tag to fetch the example from (default: master).",
     )
+
+    # ==========================================
+    # CLOUD (provided by the `pywa-cloud-cli` package, part of `pywa[server]`)
+    # Imported only when a cloud command is used: the import costs ~100-200 ms.
+    # ==========================================
+    cloud_cli = None
+    if len(sys.argv) > 1 and sys.argv[1] in CLOUD_COMMANDS:
+        try:
+            cloud_cli = _import_cloud_cli()
+        except PywaCLIException as e:
+            print(f"❌ Error: {e}")
+            sys.exit(1)
+        cloud_cli.register(subparsers)
+        cloud_cli.register_shallow(
+            subparsers, [c for c in CLOUD_COMMANDS if c != "cloud"]
+        )
+    else:  # only for `pywa --help`: a cloud command being run is handled above
+        for name, help_text in _CLOUD_HELP.items():
+            subparsers.add_parser(name, help=help_text)
+
     # --- EXECUTION ---
-    args = parser.parse_args()
+    argv = sys.argv[1:]
+    if not argv:
+        # A bare `pywa` shows its help instead of "the following arguments are required: command".
+        parser.print_help()
+        return
+    if argv == ["cloud"]:
+        # Same for a bare `pywa cloud`, instead of "the following arguments are required: <command>".
+        argv = ["cloud", "--help"]
+    args = parser.parse_args(argv)
+
+    if cloud_cli is not None and args.command in CLOUD_COMMANDS:
+        cloud_cli.dispatch(args)
+        return
 
     try:
         if args.command in ["run", "dev"]:
@@ -1107,10 +1183,22 @@ def main() -> None:
                 "entrypoint": getattr(args, "entrypoint", None),
             }
 
-            exclude_keys = app_args.keys()
+            tunnel_keys = {"tunnel", "tunnel_bot_id", "tunnel_inject_env"}
+            exclude_keys = app_args.keys() | tunnel_keys
             uvicorn_kwargs = {
                 k: v for k, v in vars(args).items() if k not in exclude_keys
             }
+
+            if getattr(args, "tunnel", False):
+                # Before the server starts: this puts the bot's real credentials into the environment,
+                # which the app (and any `--reload` subprocess) inherits.
+                _import_cloud_cli().start_dev_tunnel(
+                    pathlib.Path.cwd(),
+                    args.tunnel_bot_id,
+                    uvicorn_kwargs.get("port", 8000),
+                    uvicorn_kwargs.get("host", "127.0.0.1"),
+                    inject_env=args.tunnel_inject_env,
+                )
 
             if uvicorn_kwargs.get("reload_dirs"):
                 uvicorn_kwargs["reload_dirs"] = [

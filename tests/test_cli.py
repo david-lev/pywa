@@ -994,6 +994,60 @@ def test_log_format_flag_is_validated(monkeypatch, capsys):
     assert "invalid choice" in capsys.readouterr().err
 
 
+def test_cloud_command_absent_without_pywa_cloud_cli(monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", None)
+    monkeypatch.setattr(sys, "argv", ["pywa", "deploy"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert "pywa[server]" in capsys.readouterr().out
+
+
+def test_cloud_command_mounted_and_dispatched(monkeypatch):
+    import types
+
+    calls = []
+
+    def register(subparsers):
+        p = subparsers.add_parser("cloud")
+        p.add_subparsers(dest="cloud_command", required=True).add_parser(
+            "status"
+        ).set_defaults(func=lambda a: calls.append(a))
+        return p
+
+    def register_shallow(subparsers, names):
+        for n in names:
+            subparsers.add_parser(n).set_defaults(func=lambda a: calls.append(a))
+
+    fake = types.SimpleNamespace(
+        register=register,
+        register_shallow=register_shallow,
+        dispatch=lambda a: a.func(a),
+    )
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", fake)
+    monkeypatch.setattr(sys, "argv", ["pywa", "cloud", "status"])
+    cli.main()
+    assert len(calls) == 1
+
+
+def test_cloud_shortcuts_dispatched(monkeypatch):
+    import types
+
+    calls = []
+    fake = types.SimpleNamespace(
+        register=lambda sp: sp.add_parser("cloud"),
+        register_shallow=lambda sp, names: [
+            sp.add_parser(n).set_defaults(func=lambda a: calls.append(a.command))
+            for n in names
+        ],
+        dispatch=lambda a: a.func(a),
+    )
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", fake)
+    for name in ("login", "logout", "whoami", "deploy"):
+        monkeypatch.setattr(sys, "argv", ["pywa", name])
+        cli.main()
+    assert calls == ["login", "logout", "whoami", "deploy"]
+
+
 def test_generate_code_writes_full_project(tmp_path, capsys):
     out = tmp_path / "My Bot"
     cli.generate_code(target=None, is_async=False, out_path=out)
@@ -1021,3 +1075,106 @@ def test_generate_code_aborts_if_any_project_file_exists(tmp_path, capsys):
     assert not (tmp_path / "main.py").exists()
     assert (tmp_path / ".gitignore").read_text() == "keep"
     assert "already exists" in capsys.readouterr().out
+
+
+def test_dev_tunnel_starts_before_serving_and_is_not_passed_to_uvicorn(monkeypatch):
+    import types
+
+    order = []
+    fake = types.SimpleNamespace(
+        register=lambda sp: sp.add_parser("cloud"),
+        register_shallow=lambda sp, names: None,
+        dispatch=lambda a: None,
+        start_dev_tunnel=lambda *a, **k: order.append(("tunnel", a, k)),
+    )
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", fake)
+    monkeypatch.setattr(
+        cli, "serve_application", lambda **kw: order.append(("serve", kw))
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["pywa", "dev", "--tunnel", "--bot", "b1", "--port", "9000", "--cloud-env"],
+    )
+    cli.main()
+    (_, targs, tkw), (_, serve_kw) = order
+    assert targs[1:4] == ("b1", 9000, "127.0.0.1") and tkw == {"inject_env": True}
+    assert not {"tunnel", "tunnel_bot_id", "tunnel_inject_env"} & serve_kw.keys()
+
+
+def test_dev_tunnel_without_the_cloud_cli_explains_itself(monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", None)
+    monkeypatch.setattr(sys, "argv", ["pywa", "dev", "--tunnel"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert "pywa-cloud-cli" in capsys.readouterr().out
+
+
+def test_non_cloud_commands_do_not_import_the_cloud_cli(monkeypatch, tmp_path):
+    def boom():
+        raise AssertionError("the cloud CLI must not be imported for this command")
+
+    monkeypatch.setattr(cli, "_import_cloud_cli", boom)
+    monkeypatch.setattr(sys, "argv", ["pywa", "new", "-o", str(tmp_path / "bot")])
+    cli.main()
+    assert (tmp_path / "bot" / "main.py").exists()
+
+
+def test_broken_cloud_cli_install_shows_its_real_error(monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "pywa_cloud_cli":
+            raise ModuleNotFoundError("No module named 'websockets'", name="websockets")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.delitem(sys.modules, "pywa_cloud_cli", raising=False)
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    monkeypatch.setattr(sys, "argv", ["pywa", "deploy"])
+    with pytest.raises(ModuleNotFoundError, match="websockets"):
+        cli.main()
+
+
+def test_help_lists_the_cloud_commands_without_importing_the_cloud_cli(
+    monkeypatch, capsys
+):
+    def boom():
+        raise AssertionError("the cloud CLI must not be imported for --help")
+
+    monkeypatch.setattr(cli, "_import_cloud_cli", boom)
+    monkeypatch.setattr(sys, "argv", ["pywa", "--help"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    out = capsys.readouterr().out
+    for name in ("cloud", "login", "logout", "whoami", "deploy"):
+        assert name in out
+
+
+def test_bare_cloud_command_shows_the_cloud_help(monkeypatch, capsys):
+    import types
+
+    def register(subparsers):
+        p = subparsers.add_parser("cloud")
+        p.add_subparsers(dest="cloud_command", required=True).add_parser("status")
+        return p
+
+    fake = types.SimpleNamespace(
+        register=register,
+        register_shallow=lambda sp, names: None,
+        dispatch=lambda a: None,
+    )
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", fake)
+    monkeypatch.setattr(sys, "argv", ["pywa", "cloud"])
+    with pytest.raises(SystemExit) as e:
+        cli.main()
+    assert e.value.code == 0
+    assert "status" in capsys.readouterr().out
+
+
+def test_bare_pywa_shows_the_help(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["pywa"])
+    cli.main()
+    out = capsys.readouterr().out
+    assert "usage: pywa" in out and "Examples:" in out
