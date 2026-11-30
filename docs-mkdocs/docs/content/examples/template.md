@@ -3,9 +3,6 @@
 
 !!! tip
 
-    Tip
-
-
     This page contains examples of template messages.
 
     You can find the code in the [tests/data/templates](https://github.com/david-lev/pywa/tree/master/tests/data/templates) directory of the repository.

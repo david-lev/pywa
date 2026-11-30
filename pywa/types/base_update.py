@@ -72,7 +72,7 @@ class StopHandling(Exception):
 
             >>> @wa.on_message
             ... def callback(_: WhatsApp, msg: Message):
-            ...     msg.reply_text("Hello from PyWa!")
+            ...     msg.reply_text("Hello from Pywa!")
             ...     msg.stop_handling()  # or raise StopHandling
 
             >>> @wa.on_message
@@ -95,7 +95,7 @@ class ContinueHandling(Exception):
 
             >>> @wa.on_message
             ... def callback(_: WhatsApp, msg: Message):
-            ...     msg.reply_text("Hello from PyWa!")
+            ...     msg.reply_text("Hello from Pywa!")
             ...     msg.continue_handling()  # or raise ContinueHandling
 
             >>> @wa.on_message
@@ -121,7 +121,7 @@ class _HandlingFlow:
 
             >>> @wa.on_message
             ... def callback(_: WhatsApp, msg: Message):
-            ...     msg.reply_text("Hello from PyWa!")
+            ...     msg.reply_text("Hello from Pywa!")
             ...     msg.stop_handling()  # overwrite the default `continue_handling` behavior
 
             >>> @wa.on_message
@@ -146,7 +146,7 @@ class _HandlingFlow:
 
             >>> @wa.on_message
             ... def callback(_: WhatsApp, msg: Message):
-            ...     msg.reply_text("Hello from PyWa!")
+            ...     msg.reply_text("Hello from Pywa!")
             ...     msg.continue_handling()  # overwrite the default `continue_handling` behavior
 
             >>> @wa.on_message
@@ -989,7 +989,7 @@ class _ClientShortcuts(abc.ABC):
             ... def callback(_: WhatsApp, msg: Message):
             ...     msg.reply_catalog(
             ...         body="Check out our products!",
-            ...         footer="Powered by PyWa",
+            ...         footer="Powered by Pywa",
             ...         thumbnail_product_sku="SKU123",  # Optional, if not provided,
             ...         # the first item in the catalog will be used.
             ...     )
@@ -1046,7 +1046,7 @@ class _ClientShortcuts(abc.ABC):
             ...         catalog_id="1234567890",
             ...         sku="SKU123",
             ...         body="Check out this product!",
-            ...         footer="Powered by PyWa",
+            ...         footer="Powered by Pywa",
             ...     )
 
         Args:
@@ -1115,7 +1115,7 @@ class _ClientShortcuts(abc.ABC):
             ...                 skus=["MACBOOKPRO", "SURFACEPRO"],
             ...             ),
             ...         ],
-            ...         footer="Powered by PyWa",
+            ...         footer="Powered by Pywa",
             ...         quote=True,
             ...     )
 

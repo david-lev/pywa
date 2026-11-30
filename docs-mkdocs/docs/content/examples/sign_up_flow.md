@@ -1080,9 +1080,6 @@ So, what's going on here?
 
 !!! note
 
-    Note
-
-
     The [`on()`][pywa.handlers.FlowRequestCallbackWrapper.on] decorator added in version `1.22.0`. before that, you need to handle the action and screen in the function itself (or manually filter the data).
 
 

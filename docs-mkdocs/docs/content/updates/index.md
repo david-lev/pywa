@@ -1,12 +1,12 @@
 # 💬 Updates
 
-Updates are the **incoming events** from the WhatsApp Cloud API. They are sent to your webhook URL and converted by PyWa into type-safe objects that are easy to handle.
+Updates are the **incoming events** from the WhatsApp Cloud API. They are sent to your webhook URL and converted by Pywa into type-safe objects that are easy to handle.
 
 In the WhatsApp Cloud API, incoming events are grouped into webhook **fields** (such as `messages` or `calls`). To receive these updates, you must configure your webhook URL in the Meta Developer Portal and subscribe to the specific fields your bot needs.
 
 ## Supported Fields
 
-The currently supported fields in PyWa are:
+The currently supported fields in Pywa are:
 
 - `messages` → all user-related updates (messages, callbacks, message status updates)
 - `calls` → call connect, terminate, and status updates
@@ -18,9 +18,6 @@ The currently supported fields in PyWa are:
 
 
 !!! tip
-
-    Tip
-
 
     If you want to handle other types of updates, use [`on_raw_update()`][pywa.handlers._HandlerDecorators.on_raw_update] decorator or the [`RawUpdateHandler`][pywa.handlers.RawUpdateHandler] class.
 
@@ -40,7 +37,7 @@ The currently supported fields in PyWa are:
 
 ## Update Types
 
-The supported fields are automatically handled by PyWa and converted into Python classes.
+The supported fields are automatically handled by Pywa and converted into Python classes.
 
 👉 To learn how to handle them, see: [Handlers](../handlers/index.md)
 

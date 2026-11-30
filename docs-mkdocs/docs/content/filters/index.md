@@ -53,9 +53,6 @@ filters.text | filters.image
 
 !!! tip
 
-    Tip
-
-
     All match-filters ([`matches()`][pywa.filters.matches], [`contains()`][pywa.filters.contains] etc.) return `True` if **any** of the given options match. So instead of writing:
 
 
@@ -79,9 +76,6 @@ Write a function that accepts the client and the update, and returns a boolean. 
 
 
 !!! note
-
-    Note
-
 
     - Custom filters must be wrapped with [`pywa.filters.new()`][pywa.filters.new].
     - You can combine custom and built-in filters using logical operators.

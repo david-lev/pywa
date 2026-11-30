@@ -1,11 +1,11 @@
 [//]: # (Logo design by @nyatitilkesh https://github.com/nyatitilkesh | Telegram: @nyatitilkesh)
 <p align="center">
   <a href="https://github.com/david-lev/pywa">
-    <img src="https://pywa.readthedocs.io/en/latest/_static/pywa-logo.png" width="180" height="180" alt="PyWa Logo"/>
+    <img src="https://pywa.readthedocs.io/en/latest/_static/pywa-logo.png" width="180" height="180" alt="Pywa Logo"/>
   </a>
 </p>
 
-<h1 align="center">PyWa</h1>
+<h1 align="center">Pywa</h1>
 
 <p align="center">
   <strong>The Python framework for building WhatsApp bots.</strong><br>
@@ -29,7 +29,7 @@
   </a>
 </p>
 
-**PyWa** is a comprehensive, fully-typed Python framework for
+**Pywa** is a comprehensive, fully-typed Python framework for
 the [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api).
 It handles everything — sending messages, receiving webhooks, building interactive flows, managing templates,
 handling calls — so you can focus on building your bot, not wrestling with the API.
@@ -40,7 +40,7 @@ pip install -U "pywa[server]"
 
 ---
 
-## ✨ Why PyWa?
+## ✨ Why Pywa?
 
 <table>
   <tr>
@@ -199,7 +199,7 @@ wa = WhatsApp(...)
 @wa.on_message(filters.text)
 async def hello(_: WhatsApp, msg: types.Message):
     await msg.react("👋")
-    await msg.reply("Hello from async PyWa!")
+    await msg.reply("Hello from async Pywa!")
 ```
 
 ### 6. Templates
@@ -222,7 +222,7 @@ wa.create_template(
         components=[
             ht := HeaderText("Your order #{{order_id}} has shipped!", order_id="12345"),
             bt := BodyText("Track it with code {{code}}.", code="ABC123"),
-            FooterText(text="Powered by PyWa"),
+            FooterText(text="Powered by Pywa"),
             Buttons(
                 buttons=[
                     url := URLButton(
@@ -307,7 +307,7 @@ def on_signup(_: WhatsApp, flow: types.FlowCompletion):
 
 ### 8. Account & Resource Management
 
-Beyond messaging, PyWa gives you full control over your WhatsApp Business resources:
+Beyond messaging, Pywa gives you full control over your WhatsApp Business resources:
 
 ```python
 from pywa import WhatsApp
@@ -317,7 +317,7 @@ wa = WhatsApp(phone_id="1234567890", token="EAA...", waba_id=123456)
 # Business profile
 profile = wa.get_business_profile()
 wa.update_business_profile(
-    about="Powered by PyWa", description="We build bots!", profile_picture="profile.jpg"
+    about="Powered by Pywa", description="We build bots!", profile_picture="profile.jpg"
 )
 
 # Media management
@@ -351,7 +351,7 @@ blocked = wa.get_blocked_users()
 
 ### 9. Partners & Tech Providers
 
-Building a platform on top of WhatsApp? PyWa supports multi-WABA management, phone number provisioning, and callback
+Building a platform on top of WhatsApp? Pywa supports multi-WABA management, phone number provisioning, and callback
 routing for [Solution Partners](https://developers.facebook.com/docs/whatsapp/solution-partners) and Tech Providers:
 
 ```python
@@ -450,4 +450,4 @@ Questions? Ideas? Join the conversation:
 
 ## ⚖️ License
 
-PyWa is open-source software licensed under the [MIT License](https://github.com/david-lev/pywa/blob/master/LICENSE).
+Pywa is open-source software licensed under the [MIT License](https://github.com/david-lev/pywa/blob/master/LICENSE).

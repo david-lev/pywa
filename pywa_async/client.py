@@ -285,7 +285,7 @@ class WhatsApp(Server, _AsyncListeners, _WhatsApp):
 
             >>> @wa.on_message(filters.text)
             ... async def new_message(_: WhatsApp, msg: types.Message):
-            ...     await msg.reply("Hello from PyWa!")
+            ...     await msg.reply("Hello from Pywa!")
 
             ``$ pywa dev``
 
@@ -386,7 +386,7 @@ class WhatsApp(Server, _AsyncListeners, _WhatsApp):
             >>> wa = WhatsApp()
             >>> await wa.send_message(
             ...     to="1234567890",
-            ...     text="*Hello from PyWa!* (https://github.com/david-lev/pywa)",
+            ...     text="*Hello from Pywa!* (https://github.com/david-lev/pywa)",
             ...     preview_url=True,
             ... )
 
@@ -1393,7 +1393,7 @@ class WhatsApp(Server, _AsyncListeners, _WhatsApp):
             >>> await wa.send_catalog(
             ...     to="1234567890",
             ...     body="Check out our catalog!",
-            ...     footer="Powered by PyWa",
+            ...     footer="Powered by Pywa",
             ...     thumbnail_product_sku="SKU123",
             ... )
 
@@ -1473,7 +1473,7 @@ class WhatsApp(Server, _AsyncListeners, _WhatsApp):
             ...     catalog_id="1234567890",
             ...     sku="SKU123",
             ...     body="Check out this product!",
-            ...     footer="Powered by PyWa",
+            ...     footer="Powered by Pywa",
             ... )
 
         Args:
@@ -1559,7 +1559,7 @@ class WhatsApp(Server, _AsyncListeners, _WhatsApp):
             ...             skus=["MACBOOKPRO", "SURFACEPRO"],
             ...         ),
             ...     ],
-            ...     footer="Powered by PyWa",
+            ...     footer="Powered by Pywa",
             ... )
 
         Args:

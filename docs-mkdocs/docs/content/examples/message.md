@@ -14,7 +14,7 @@ wa.send_message(to=recipient, text="Hello world!")
 # Message with link preview
 wa.send_message(
     to=recipient,
-    text="PyWa Documentation: https://pywa.readthedocs.io",
+    text="Pywa Documentation: https://pywa.readthedocs.io",
     preview_url=True,
 )
 ```

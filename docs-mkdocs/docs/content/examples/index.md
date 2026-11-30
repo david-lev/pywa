@@ -1,6 +1,6 @@
 # 💡 Examples
 
-Welcome to the examples gallery! Here you can find practical code recipes and complete bot implementations showcasing various features of PyWa.
+Welcome to the examples gallery! Here you can find practical code recipes and complete bot implementations showcasing various features of Pywa.
 
 ## 🤖 Full Example Bots
 
@@ -20,13 +20,10 @@ See the [CLI guide](../cli.md#browsing-and-downloading-example-bots) for all the
 
 ## 📝 Code Recipes
 
-The rest of this page contains smaller, practical code recipes and snippets showcasing individual PyWa features.
+The rest of this page contains smaller, practical code recipes and snippets showcasing individual Pywa features.
 
 
 !!! note
-
-    Note
-
 
     Some of these examples use older patterns. For the latest recommended design patterns and best practices, please refer to the main guides (like [Get Started](../getting-started.md) and [Handlers](../handlers/index.md)).
 

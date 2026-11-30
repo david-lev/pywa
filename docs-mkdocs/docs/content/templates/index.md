@@ -6,7 +6,7 @@ Think of templates as reusable message blueprints that ensure your communication
 
 [![Pywa Studio (beta) - design WhatsApp message templates visually and export Pywa Python](../../_static/ads/template-builder-ad.png)](https://studio.pywa.cloud/templates)
 
-PyWa offers a comprehensive and intuitive interface to create, manage, and send these templates seamlessly. Whether you're looking to send promotional offers, account updates, or authentication codes, PyWa's templating system ensures your messages are structured, consistent, and compliant with WhatsApp's guidelines.
+Pywa offers a comprehensive and intuitive interface to create, manage, and send these templates seamlessly. Whether you're looking to send promotional offers, account updates, or authentication codes, Pywa's templating system ensures your messages are structured, consistent, and compliant with WhatsApp's guidelines.
 
 - From [developers.facebook.com](https://developers.facebook.com/docs/whatsapp/business-management-api/message-templates):
 
@@ -91,9 +91,6 @@ After creating a template, you need to wait for WhatsApp to approve it. This pro
 
 
 !!! note
-
-    Note
-
 
     You can also use the [`get_templates()`][pywa.client.WhatsApp.get_templates] method to retrieve a list of all templates associated with your business account.
 
@@ -212,9 +209,6 @@ As you can see, we use the params method of each component to generate the param
 
 !!! tip
 
-    Tip
-
-
     Using `params` on the instance ensures that the parameters are correctly formatted and match the expected types, reducing the risk of errors when sending the template. But sometimes, you don't have access to the template components instances (e.g when creating using WhatsApp Manager Dashboard), and you need to create the parameters manually. In that case, you can still use the `params` method on each component to create the parameters directly, as shown below:
 
 
@@ -249,9 +243,6 @@ When creating templates that include media, such as images, videos, or documents
 
 !!! note
 
-    Note
-
-
     Media examples automatically uploaded via the [Upload Resumable API](https://developers.facebook.com/docs/graph-api/guides/upload), this requires to provide `app_id` when initializing the WhatsApp client. If you don't provide the `app_id`, you will need to upload the media manually using the Upload Resumable API before creating the template and provide the file handle in the example parameter.
 
 
@@ -277,10 +268,7 @@ The `example` parameter can be a URL, file path, [`Media`][pywa.types.media.Medi
 
 !!! tip
 
-    Tip
-
-
-    PyWa uploads the media automatically when creating the template and caches the file handle (from Upload Resumable API) in the header object. This means that if you create multiple templates with the same media example - you may want to use the same media object to avoid uploading the same media multiple times. This will save you time and resources.
+    Pywa uploads the media automatically when creating the template and caches the file handle (from Upload Resumable API) in the header object. This means that if you create multiple templates with the same media example - you may want to use the same media object to avoid uploading the same media multiple times. This will save you time and resources.
 
 
     ```python title="media_template_with_cache.py" linenums="1" hl_lines="8 16"
@@ -343,9 +331,6 @@ wa.send_template(
 
 
 !!! tip
-
-    Tip
-
 
     If you are sending the same template multiple times, you can cache the media object and reuse it across multiple template sends. This will save you time and resources, as the media will not be uploaded again.
 
@@ -494,9 +479,6 @@ wa.send_template(
 
 !!! tip
 
-    Tip
-
-
     Authentication templates texts are fixed and cannot be edited (except the button title), So WhatsApp allows you to create and update multiple authentication templates with the same name. This means you can create multiple authentication templates with the same name, but for different languages.
 
     To create an authentication template for multiple languages, you can use the [`upsert_authentication_template()`][pywa.client.WhatsApp.upsert_authentication_template] method, which allows you to create or update an authentication template for multiple languages at once.
@@ -527,7 +509,7 @@ wa.send_template(
 
 ## Template Library
 
-PyWa also provides an easy way to create templates from the Template Library. The library contains a collection of pre-defined templates that you can use to quickly create and send messages without having to define them from scratch.
+Pywa also provides an easy way to create templates from the Template Library. The library contains a collection of pre-defined templates that you can use to quickly create and send messages without having to define them from scratch.
 
 From [developers.facebook.com](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates/template-library):
 

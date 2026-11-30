@@ -279,9 +279,6 @@ pip install ngrok
 
 !!! tip
 
-    Tip
-
-
     Use a static ngrok domain while developing. It keeps the callback URL stable across restarts. After the first successful registration, you can usually comment out `callback_url` to avoid registering the same webhook every time you restart the app.
 
 
@@ -423,8 +420,9 @@ You can also point the CLI to a specific client object:
 
 
 ```bash title="Terminal"
-pywa dev main:wa2
+pywa dev main.py --app wa2
 pywa run --app wa2
+pywa run --entrypoint main:wa2
 ```
 
 
@@ -609,7 +607,7 @@ wa = WhatsApp(
 ```
 
 
-If no `app_secret` is provided, pywa disables validation and emits a warning. If validation is enabled and the signature is missing or invalid, pywa rejects the request before calling your handlers. You can disable validation explicitly with `validate_updates=False`.
+If validation is enabled and no `app_secret` is provided, the client raises a `ValueError` when it registers the webhook routes. Pass the `app_secret`, or disable validation explicitly with `validate_updates=False` (only if something in front of your server already authenticates requests). If validation is enabled and the signature is missing or invalid, pywa rejects the request before calling your handlers.
 
 ## Using Other Web Frameworks
 
@@ -657,9 +655,6 @@ With manual framework integration, you are responsible for returning the right r
 
 !!! note
 
-    Note
-
-
     Regardless of how you run pywa (`pywa dev`, `pywa run`, or [`run()`][pywa.server.Server.run]), it creates a small Starlette app backed by Uvicorn and registers two routes on `webhook_endpoint`:
 
     - `GET` — answers WhatsApp's verification challenge.
@@ -670,9 +665,6 @@ With manual framework integration, you are responsible for returning the right r
 
 
 !!! tip
-
-    Tip
-
 
     **Common best practices:**
 

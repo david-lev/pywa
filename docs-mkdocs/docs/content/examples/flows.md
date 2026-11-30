@@ -3,9 +3,6 @@
 
 !!! tip
 
-    Tip
-
-
     This page contains examples of flows for different versions of the WhatsApp Business API.
 
     You can find the code in the [tests/data/flows](https://github.com/david-lev/pywa/tree/master/tests/data/flows) directory of the repository.

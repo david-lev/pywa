@@ -5,9 +5,6 @@ When your bot needs more than a single reply — for example, asking a follow-up
 
 !!! warning
 
-    Warning
-
-
     **Limitations and Resource Safety Warnings:**
 
     - **Multi-worker environments**: Listening is **not supported** when running the server with multiple workers (e.g., `pywa run --workers > 1`), as workers do not share in-memory listener states.
@@ -115,9 +112,6 @@ For advanced use cases, you can use the lower-level [`WhatsApp.listen()`][pywa.l
 
 !!! warning
 
-    Attention
-
-
     If the listener did not **use** the update (the update did not match the filters or the cancelers), the update **will be passed to the handlers**. This means that the update can be processed by other handlers registered for the same update type.
 
     If you must prevent the update from being passed to the handlers, call [`stop_handling()`][pywa.types.base_update.BaseUpdate.stop_handling] on the update inside the filters or cancelers (this only affects handler dispatch, not the listener itself).
@@ -156,7 +150,7 @@ def confirm_action(_: WhatsApp, msg: types.Message):
 
 ## Shortcuts
 
-PyWa provides several shortcuts to create listeners directly from sent messages:
+Pywa provides several shortcuts to create listeners directly from sent messages:
 
 
 ```python linenums="1" hl_lines="7"

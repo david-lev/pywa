@@ -1,12 +1,12 @@
 # ♻️ Flows
 
-PyWa has built-in support for WhatsApp Flows, allowing you to create rich, structured interactions with your users directly within WhatsApp.
+Pywa has built-in support for WhatsApp Flows, allowing you to create rich, structured interactions with your users directly within WhatsApp.
 
 Flows let your users perform complex tasks — such as booking appointments, browsing products, or completing sign-up forms — without leaving the chat interface.
 
 [![Pywa Studio (beta) - design WhatsApp Flows visually and export Pywa Python](../../_static/ads/flow-builder-ad.png)](https://studio.pywa.cloud/flows)
 
-Working with WhatsApp Flows in PyWa involves four main steps:
+Working with WhatsApp Flows in Pywa involves four main steps:
 
 - Creating the Flow
 - Sending the Flow
@@ -39,9 +39,6 @@ Now you can start building the flow structure.
 
 
 !!! tip
-
-    Tip
-
 
     You can also provide the flow json when creating the flow by passing the `flow_json` argument to [`create_flow()`][pywa.client.WhatsApp.create_flow], but here we treat it separately.
 
@@ -296,9 +293,6 @@ The `.response` attribute is the payload you sent when you completed the flow.
 
 !!! note
 
-    Note
-
-
     if you using [`PhotoPicker`][pywa.types.flows.PhotoPicker] or [`DocumentPicker`][pywa.types.flows.DocumentPicker] components, you will receive the files inside the flow completion .response. You can constract them into pywa media objects by using [`get_media()`][pywa.types.flows.FlowCompletion.get_media]:
 
 
@@ -322,9 +316,6 @@ WhatsApp Flows can be dynamic, allowing your server to handle user actions and r
 
 
 !!! warning
-
-    Important
-
 
     Because dynamic flow requests and responses contain sensitive data, Meta requires them to be encrypted using [WhatsApp Business Encryption](https://developers.facebook.com/docs/whatsapp/cloud-api/reference/whatsapp-business-encryption).
 
@@ -1006,9 +997,6 @@ def on_forgot_password(_: WhatsApp, req: FlowRequest) -> FlowResponse:
 
 
 !!! note
-
-    Note
-
 
     If you using [`PhotoPicker`][pywa.types.flows.PhotoPicker] or [`DocumentPicker`][pywa.types.flows.DocumentPicker] components, and handling requests containing their data, you need to decrypt the files using [`decrypt_media()`][pywa.types.flows.FlowRequest.decrypt_media]:
 

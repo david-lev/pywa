@@ -98,17 +98,11 @@ Already have your **Phone ID** and **Token**? `Jump to Send a Message → <gs-se
 
 !!! note
 
-    Note
-
-
     Learn [how to create a permanent token](https://developers.facebook.com/docs/whatsapp/business-management-api/get-started).
 
 
 
 !!! warning
-
-    Attention
-
 
     If you haven't connected a real phone number, you can use a test number provided by Meta. You can send messages to up to 5 allowed numbers. Add them in the **Manage phone number list**.
 
@@ -148,9 +142,6 @@ wa.send_image(
 
 
 !!! note
-
-    Note
-
 
     - For **Test Numbers**, add recipients to the allowed numbers list.
     - Free-form messages can only be received if the recipient messaged your number in the last 24h. See [WhatsApp policy](https://business.whatsapp.com/policy).

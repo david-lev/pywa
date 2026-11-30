@@ -11,9 +11,6 @@ Its **three main responsibilities** are:
 
 !!! tip
 
-    Tip
-
-
     tip
 
     Pywa provides **two types of clients**:

@@ -5,9 +5,6 @@ Interactive messages let you present structured options to your users — such a
 
 !!! note
 
-    Note
-
-
     These examples focus on **sending** interactive messages. To learn how to listen for and process the user's choice when they tap a button or select an option, check out the [Handlers Overview](../handlers/index.md) and [Filters Overview](../filters/index.md) guides.
 
 
@@ -27,7 +24,7 @@ wa.send_message(
     to=recipient,
     header="Select your favorite color",
     text="Tap a button to select your favorite color:",
-    footer="⚡ Powered by PyWa",
+    footer="⚡ Powered by Pywa",
     buttons=types.SectionList(
         button_title="Colors",
         sections=[
@@ -98,7 +95,7 @@ wa.send_image(
     to=recipient,
     image=f"https://i.ytimg.com/vi/{requested_vid_id}/hqdefault.jpg",
     caption="Chandler Jokes | Friends • 2.9M views • 1 year ago",
-    footer="⚡ Powered by PyWa",
+    footer="⚡ Powered by Pywa",
     buttons=[
         types.Button(title="⬇️ Download", callback_data=f"dl:{requested_vid_id}"),
         types.Button(title="💬 Comments", callback_data=f"cmnts:{requested_vid_id}"),
