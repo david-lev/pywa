@@ -133,7 +133,9 @@ def write_anchor_aliases(site: Path) -> int:
 
 
 _TEXT = re.compile(r">([^<]*)<")
-_PROTECTED = re.compile(r"(<script.*?</script>|<style.*?</style>)", re.DOTALL)
+_PROTECTED = re.compile(
+    r"(<script.*?</script>|<style.*?</style>)", re.DOTALL | re.IGNORECASE
+)
 
 
 def rename_brand(site: Path) -> None:
