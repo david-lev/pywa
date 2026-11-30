@@ -13,6 +13,7 @@ import itertools
 import logging
 import os
 import pathlib
+import re
 import sys
 import time
 from typing import TypedDict
@@ -20,15 +21,19 @@ from typing import TypedDict
 import httpx
 
 from . import __version__ as pywa_version
-from ._logging import ENV_LOG_LEVEL, format_banner, setup_console_logging
+from ._logging import (
+    LOG_FORMATS,
+    current_log_summary,
+    emit_banner,
+    export_logging_env,
+    setup_console_logging,
+)
 from .client import WhatsApp
 from .errors import SendMessageError
 
 GITHUB_REPO = "david-lev/pywa"
 GITHUB_API_BASE = "https://api.github.com/repos"
 GITHUB_RAW_BASE = "https://raw.githubusercontent.com"
-
-_logger = logging.getLogger(__name__)
 
 
 class PywaCLIException(Exception):
@@ -197,32 +202,58 @@ def serve_application(
 
     host = uvicorn_kwargs.get("host", "127.0.0.1")
     port = uvicorn_kwargs.get("port", 8000)
-    default_log_level = "debug" if command == "dev" else "info"
-    log_level = uvicorn_kwargs.pop("log_level", None) or default_log_level
+    log_level = uvicorn_kwargs.pop("log_level", None)
+    access_log = uvicorn_kwargs.pop("access_log", None)
+    log_format = uvicorn_kwargs.pop("log_format", None)
+    http_log = uvicorn_kwargs.pop("http_log", False)
+    show_pid = (workers or 1) > 1
 
     # `--reload`/multi-worker runs spawn a subprocess that re-imports the app fresh, so
-    # the env var is what actually reaches the worker; this direct call only styles the
+    # the env vars are what actually reach the worker; this direct call only styles the
     # parent/reloader process's own logs (e.g. its "watching for changes" messages).
-    os.environ[ENV_LOG_LEVEL] = log_level
-    setup_console_logging(log_level)
+    export_logging_env(
+        level=log_level,
+        access_log=access_log,
+        log_format=log_format,
+        show_pid=show_pid,
+    )
+    setup_console_logging(
+        log_level, access_log=access_log, log_format=log_format, show_pid=show_pid
+    )
 
     mode = "development" if command == "dev" else "production"
+    level_name, access_on = current_log_summary()
     banner_lines = [
-        f"🚀  Starting Pywa in {mode} mode",
-        f"📦  Module Path:  {sys_path}",
-        f"🔍  App Instance: {base_import_string}",
-        f"🌐  Server URL:   http://{host}:{port}",
-        f"📝  Log Level:    {log_level}",
+        f"Pywa · {mode} mode",
+        f"App      {base_import_string}",
+        f"Server   http://{host}:{port}",
+        f"Path     {sys_path}",
+        f"Logs     {level_name} (access log {'on' if access_on else 'off'})",
     ]
+    if http_log:
+        banner_lines.append("HTTP     logging on")
     if command == "dev":
-        banner_lines.append("⚠️  Auto-reload:  Enabled (Use 'pywa run' for production)")
-    _logger.info(format_banner(banner_lines))
+        banner_lines.append("Reload   on (use `pywa run` for production)")
+    if log_format == "json":
+        # a plain-text banner would break the JSON lines
+        logging.getLogger("pywa.cli").info(
+            "Starting Pywa in %s mode: app=%s server=http://%s:%s log_level=%s access_log=%s",
+            mode,
+            base_import_string,
+            host,
+            port,
+            level_name,
+            "on" if access_on else "off",
+        )
+    else:
+        emit_banner(banner_lines)
 
     clean_kwargs = {k: v for k, v in uvicorn_kwargs.items() if v is not None}
 
     clean_kwargs["app"] = uvicorn_app_string
     clean_kwargs["factory"] = True
     clean_kwargs["log_config"] = None
+    clean_kwargs["access_log"] = http_log
 
     uvicorn.run(**clean_kwargs)
 
@@ -300,22 +331,27 @@ def send_messages(
             ) from e
 
 
-DEFAULT_PROJECT = """from pywa_async import WhatsApp, filters, types, utils
+DEFAULT_PROJECT = """import os
 
-ngrok_url = utils.start_ngrok_tunnel(auth_token="NGROK_AUTH_TOKEN")
+import dotenv
+from pywa_async import WhatsApp, filters, types
+
+dotenv.load_dotenv()
 
 wa = WhatsApp(
-    token="YOUR_TOKEN",
-    phone_id="YOUR_PHONE_ID",
-    app_id="YOUR_APP_ID",
-    app_secret="YOUR_APP_SECRET",
-    callback_url=ngrok_url,
-    verify_token="xyzxyz",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    waba_id=os.environ.get("PYWA_WABA_ID"),
+    app_id=os.environ.get("PYWA_APP_ID"),
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ.get("PYWA_VERIFY_TOKEN"),
 )
+
 
 @wa.on_message(filters.text)
 async def echo_handler(_: WhatsApp, message: types.Message):
     await message.reply(f"You said: {message.text}")
+
 
 # Run in your terminal: pywa dev
 """
@@ -332,17 +368,292 @@ def async_code_to_sync(code: str) -> str:
     )
 
 
+PROJECT_ENV_EXAMPLE = """# Copy this file to `.env` and fill in your values.
+
+# The ID of the WhatsApp phone number your bot sends from.
+# Meta App > WhatsApp > API Setup
+PYWA_PHONE_ID=
+
+# Access token used to call the WhatsApp Cloud API.
+# Meta App > WhatsApp > API Setup (temporary) or a System User token (permanent)
+PYWA_TOKEN=
+
+# ID of your WhatsApp Business Account (optional, needed for creating templates and flows).
+# Meta App > WhatsApp > API Setup
+PYWA_WABA_ID=
+
+# ID of your Meta app (optional, needed for uploading media for templates).
+# Meta App > App Settings > Basic
+PYWA_APP_ID=
+
+# Secret of your Meta app, used to verify that incoming webhooks really come from Meta.
+# Meta App > App Settings > Basic
+PYWA_APP_SECRET=
+
+# Any string you choose. Meta sends it when you register your webhook URL,
+# and pywa checks it matches. Enter the same value in Meta App > WhatsApp > Configuration.
+PYWA_VERIFY_TOKEN=
+"""
+
+PROJECT_GITIGNORE = """.env
+.venv/
+__pycache__/
+"""
+
+
+PROJECT_AGENTS_MD = """# Agent instructions
+
+A WhatsApp bot built with [pywa](https://github.com/david-lev/pywa) ([docs](https://pywa.readthedocs.io)), a typed
+framework for the WhatsApp Cloud API. The docs lag behind the code in places (for example, a missing `app_secret`
+is documented as a warning but raises `ValueError`): **when they disagree, trust the installed code, and do not guess
+names.** Inspect an API with
+`uv run python -c "import inspect, pywa; print(inspect.signature(pywa.WhatsApp.send_message))"` or
+`uv run python -m pydoc pywa.WhatsApp.send_message` (not `help()`, which pages; `pywa_async` has the same API). The docs are also published for
+LLMs: an index at https://pywa.readthedocs.io/en/latest/llms.txt, and every page as Markdown (replace the trailing `/`
+of a page URL with `/index.md`, the API reference included).
+
+## Start from an example
+
+Twelve example bots are published in the pywa repo. Before writing a feature from scratch, list them with
+`uv run pywa new examples` and download the closest one from GitHub (needs network) with
+`uv run pywa new examples <slug> -o /tmp/ref` (add `--async` for the async flavor). It lands in `/tmp/ref/<slug>/`; read its `main.py`:
+filters `01-message-router`, buttons/lists/media `02-order-bot`, delivery statuses `03-delivery-tracker`, templates
+`04-otp-verification`, Flows `05-loan-application-flow`, listeners `06-onboarding-survey`, handlers across modules
+`07-helpdesk-ticket-bot`, business profile `08-business-profile-manager`, calls `09-call-center-bot`, groups
+`10-community-group-manager`, media `11-media-inbox-bot`, your own FastAPI app `12-existing-app-integration`.
+
+## Two packages: `pywa` (sync) and `pywa_async` (async)
+
+The same API ships twice: `pywa` (plain `def`, no `await`) and `pywa_async` (`async def`, `await` on every call that
+touches the network: `wa.send_*`, `msg.reply*`, `wait_for_*`). **Use the one `main.py` already imports and never mix
+them in one app.** The snippets below are async (`from pywa_async import ...`); for a sync project drop `async` and
+`await` and import from `pywa`.
+
+- **Async is the recommended flavor.** Never block the event loop in it (`requests`, `time.sleep`, sync DB drivers): use
+  `httpx.AsyncClient`, `asyncio.sleep`, async drivers or `asyncio.to_thread`. Do slow work without delaying the webhook
+  response with `asyncio.create_task`, and keep a reference to the task. Thousands of concurrent conversations
+  (`wait_for_reply`) cost almost nothing.
+- **Sync suits a prototype.** Handlers run in a bounded worker thread pool (AnyIO, default 40 threads, `pywa.server.ANYIO_THREADS_LIMIT`) and every
+  `wait_for_reply` holds a thread, so a few dozen concurrent conversations freeze the server. For anything beyond a
+  prototype suggest the switch to the user: `from pywa_async import ...`, `async def` handlers, `await` on every pywa
+  call, async libraries for I/O. `pywa new --async` scaffolds it.
+
+## Run
+
+- Setup: `uv sync && cp .env.example .env`, then fill in `.env`. Never commit `.env` or print a token.
+- `uv run pywa dev` runs the bot with hot reload, `uv run pywa run` runs it for production. Both find the `WhatsApp`
+  client by themselves in `main.py`, `app.py`, `wa.py` or `bot.py` (root, `app/`, `bot/`, `wa/`, `src/`);
+  `pywa dev main.py --app wa` or
+  `pywa dev --entrypoint main:wa` picks one (`main:wa` is not a path argument; do not combine it with a path or `--app`).
+  Keep the client a module-level variable (`wa`). Neither command works with a client built with `server=`.
+- Run one process (no `--workers`): `wait_for_reply` and `wa.listen` raise `RuntimeError` with `--workers > 1`, because conversation state lives in memory, and
+  `pywa dev` hot reload drops it, so a conversation in progress restarts after every code change.
+- Meta delivers webhooks only to a public https URL. For real messages while developing, open a tunnel and pass its URL
+  as `callback_url`: `pywa.utils.start_ngrok_tunnel(port=8000, domain="x.ngrok-free.app")` (needs `uv add ngrok`;
+  Cloudflare Tunnel works too). With a static domain, comment `callback_url` out after the first successful
+  registration. Or register it by hand in Meta App > WhatsApp > Configuration with the same `PYWA_VERIFY_TOKEN`.
+- Constructor arguments that bite:
+  - `app_secret`: webhook signatures are checked (`validate_updates=True`) and **startup raises `ValueError` without
+    it**. Use `validate_updates=False` only if something in front already authenticates requests.
+  - `verify_token` (any string you choose) is required with `callback_url`.
+  - `callback_url` registration needs `app_id` + `app_secret` (default scope), or `waba_id` (`CallbackURLScope.WABA`),
+    or `phone_id` (`PHONE`).
+  - `waba_id` is needed to create and manage templates and Flows (not to send them), `app_id` for template media.
+  - `server=` accepts your own FastAPI or Flask app (use `webhook_endpoint="/whatsapp"`); then you run that app yourself.
+    `wa.run()` is a blocking shortcut for scripts.
+
+## Handlers
+
+Organize handlers in modules instead of one giant `main.py`. Register on the **class** and let the client load them:
+
+```python
+# handlers/support.py
+from pywa_async import WhatsApp, filters, types
+
+@WhatsApp.on_message(filters.command("help", ignore_case=True))
+async def help_command(_: WhatsApp, msg: types.Message):
+    await msg.reply("How can I help?")
+
+# main.py
+from handlers import support
+wa = WhatsApp(..., handlers_modules=[support])     # or wa.load_handlers_modules(support) later
+```
+
+- **The first matching handler wins.** Order is `priority=` (higher runs first), then registration order. Handlers
+  loaded from `handlers_modules` register in alphabetical order of function name, so set `priority=` when order matters.
+  Inside a handler, call `msg.continue_handling()` to fall through to the next matching handler or `msg.stop_handling()`
+  to stop. Both work by raising, so nothing after the call runs and a bare `except Exception` around them swallows
+  them. `WhatsApp(continue_handling=True)` flips the default for all handlers.
+  `msg.shared_data` is a dict shared by every handler that sees the same update.
+- Decorators exist for every update type: `on_message`, `on_callback_button`, `on_callback_selection`,
+  `on_message_status`, `on_flow_completion`, `on_flow_request`, `on_template_status_update`, `on_call_*`,
+  `on_edited_message`, `on_deleted_message`, `on_raw_update` (every update as raw JSON, in addition to the typed handlers: use it for fields pywa has no handler
+  for) and more.
+- Filters combine with `&`, `|`, `~`: `filters.text`, `filters.image | filters.video`, `filters.command("start")`,
+  `filters.startswith("item:")`, `filters.matches("yes", "no")` (any option), `filters.regex(...)`,
+  `filters.from_users(...)`, `filters.reply`, `filters.forwarded`, `filters.unsupported`. Write your own with
+  `@filters.new` on a function or `filters.new(lambda wa, msg: ...)`. Prefer filters over `if` chains.
+- **Always filter handlers that read `msg.text`** (`filters.text`): it is `None` for media.
+- Handlers can be added and removed at runtime: `wa.add_handlers(handlers.MessageHandler(callback=..., filters=...,
+  priority=100))` and `wa.remove_handlers(handler, silent=True)` (maintenance mode, feature toggles, per-user flows).
+- Typed button data: subclass `types.CallbackData` as a dataclass (**without** `kw_only`, positional fields, 200 chars
+  max, `str`/`int`/`bool`/`float`/str-`Enum`), send it as `callback_data=Item(id=1)` and receive it typed with
+  `@wa.on_callback_button(factory=Item)` -> `clb.data.id`. The match filter is added automatically.
+
+## Replying
+
+- Reply to the update you got: `msg.reply(text, header=, footer=, buttons=)`, `msg.reply_image(...)`, `reply_document`,
+  `reply_location`, `reply_template`, `msg.react("✅")`. Unprompted: `wa.send_message(to=, text=)`, `send_image`,
+  `send_template`, ... User updates (messages, callbacks, statuses) have these shortcuts, so you rarely need `wa.send_*` inside a handler.
+- Media arguments accept a URL, file path, `bytes`, a file-like object, a media ID or a `types.Media`. Upload once and
+  reuse the returned media ID instead of re-uploading per user.
+- `msg.indicate_typing()` marks the message as read and shows "typing..." for up to 25 s. Call it first when the reply
+  takes more than a moment. `msg.mark_as_read()` does only the first part.
+- **`msg.from_user.wa_id` can be `None`** (users with a username). Use `msg.reply(...)` or `msg.from_user.bsuid` /
+  `.preferred_id` instead of building `to=` from a phone number.
+- `buttons=` takes up to **3** `types.Button(title=, callback_data=)` (title <= 20 chars), a `types.URLButton`, a
+  `types.FlowButton`, or a `types.SectionList(button_title=, sections=[types.Section(title=, rows=[
+  types.SectionRow(title=, callback_data=, description=)])])` (<= 10 rows in total). Text <= 4096 chars, header and
+  footer <= 60, and both are shown only when `buttons` is set. Markdown (`*bold*`, `_italic_`) works in `text` and
+  captions, not in the header or footer. Also accepted: `types.VoiceCallButton`, `types.CallPermissionRequestButton`.
+- `tracker="order-42"` (or a `CallbackData`, <= 512 chars) on a send comes back on the `MessageStatus` updates for that
+  message, which is how you correlate deliveries without storing message IDs. `filters.with_tracker` selects them.
+- **Failures arrive both ways.** Some are raised on send as `errors.WhatsAppError` subclasses (invalid arguments,
+  rejected requests), others only arrive later as a failed `MessageStatus` (for example a closed 24 h window or a bad
+  media URL). Handle both: register `@wa.on_message_status(filters.failed)` (log `status.error`), or
+  `filters.failed_with(errors.ReEngagementMessage)` for one kind.
+
+## Conversations (listeners)
+
+```python
+sent = await msg.reply("How old are you?", buttons=[types.Button(title="Cancel", callback_data="cancel")])
+try:
+    age = await sent.wait_for_reply(
+        filters=filters.text & filters.new(lambda _, m: m.text.isdigit()),
+        cancelers=filters.callback_button & filters.matches("cancel"),
+        timeout=60,
+    )
+except types.ListenerTimeout: ...
+except types.ListenerCanceled: ...
+```
+
+Siblings: `wait_for_click`, `wait_for_selection`, `wait_until_delivered`, `wait_until_read`, `wait_for_location`,
+`wait_for_contact_info` (the last two on the matching request message); the low-level form is `wa.listen(to=..., filters=..., cancelers=..., timeout=...)`.
+
+- **Always pass `timeout`**: an abandoned conversation otherwise stays in memory forever.
+- A `filters=` that rejects an answer (for example `filters.matches("small", "large")`) makes the user wait in silence
+  until the timeout. To tell them their answer is invalid, accept `filters.text`, validate inside a loop and ask again.
+- With the `wait_*` shortcuts, other messages from that user during the wait are swallowed (`ignore_updates=True`, the
+  default). Pass `ignore_updates=False`, or use `wa.listen`, to let them fall through to your handlers (call
+  `update.stop_handling()` inside a filter or canceler to prevent that).
+- Listeners are in-memory, so they need exactly one process (`--workers > 1` raises `RuntimeError`).
+
+## WhatsApp rules that surprise people
+
+- **Free-form messages only work inside the 24-hour customer-service window** (the user wrote to you in the last 24 h).
+  Outside it only an approved template can be sent (`wa.send_template`). Meta decides approval,
+  category and quality; a rejected template must be changed and resubmitted. React to
+  `@wa.on_template_status_update`.
+- Templates: build them with `pywa.types.templates` (`Template`, `BodyText`, `Buttons`, ...), keep the component
+  variables and make `params` from them (`body.params(name="Jane")`) so values match the definition.
+- Flows: build the JSON with `pywa.types.flows` (`FlowJSON`, `Screen`, ...), `wa.create_flow` + `wa.update_flow_json`
+  (read `res.validation_errors`), send with `types.FlowButton`, read the answer in `@wa.on_flow_completion`.
+  *Dynamic* Flows need an RSA key pair (`business_private_key=`, `uv add "pywa[cryptography]"`, upload the public key
+  with `wa.set_business_public_key`) and `@wa.on_flow_request("/endpoint")` with `.on_init` / `.on_data_exchange`.
+  Registering `on_flow_request` without a private key (or without the `cryptography` extra) raises `ValueError`, and the
+  Flow endpoint must differ from `webhook_endpoint`. Use `05-loan-application-flow` as the reference.
+- Per Meta's current docs, a test number can message at most 5 allow-listed recipients and a temporary token lasts 24 hours: use a
+  system-user token for anything permanent.
+- Never log or print tokens, secrets or message contents. Log with `wa.logger` (tagged per update).
+  `--log-level debug|trace` logs users' phone numbers and message text: never use it in production.
+
+## Verify changes
+
+You cannot receive real WhatsApp messages without a tunnel, and you do not need one to test a handler: feed a webhook
+payload to the client and capture what it sends.
+
+- `main.py` must import cleanly and `uv run pywa dev` must start. Check outbound calls with
+  `uv run --env-file .env pywa send text "hi" --to <number>` (put positionals before `--to`; also `image`, `document`, `location`, ...).
+- Offline test: build a `messages` webhook JSON (`object`: `whatsapp_business_account`, `entry[0].changes[0]` with
+  `field: messages`, `value.metadata.phone_number_id` equal to the client's `phone_id`, and `value.contacts[0]` with
+  `wa_id`, `user_id` (a BSUID such as `US.123`, **required**: without it the update is dropped with "Failed to process
+  update") and `profile.name`; if the client has a
+  `waba_id`, `entry[0].id` must equal it too, or pass `filter_updates=False`), call
+  `wa.webhook_update_handler(payload_bytes)` (skips signature validation; `await` it in async, it returns after the
+  handler has finished; give the client a dummy `token`, and vary the message id or pass `skip_duplicate_updates=False`,
+  since an identical payload is skipped the second time), and monkeypatch `httpx.Client.send` (`httpx.AsyncClient.send` for async) to record the Graph
+  API requests. Assert on the recorded request bodies. A dropped update shows up with `--log-level debug`.
+- There is no test suite yet. Add `tests/` with pytest when you add behavior.
+
+## Deploy
+
+Any host that serves the bot over public https works (`pywa run --host 0.0.0.0` behind a TLS proxy). To host it on
+Pywa Cloud (https://pywa.cloud, docs for agents: https://docs.pywa.cloud/llms.txt):
+
+- Once: `uv run pywa login` (the CLI comes with `pywa[server]`). Then `uv run pywa deploy` from the project root.
+  Logs: `uv run pywa cloud logs`. Status: `uv run pywa cloud status`.
+- Pywa Cloud sets `PYWA_TOKEN`, `PYWA_PHONE_ID` and `PYWA_WABA_ID` itself once a number is connected (and
+  `PYWA_APP_ID`, `PYWA_APP_SECRET` when it has them), so do not set them. Your own secrets:
+  `uv run pywa cloud env set KEY --secret`. After changing variables or the number, run `uv run pywa deploy` again.
+- Signing up, approving `pywa login` and connecting the number (`uv run pywa cloud connect`) need the user. Ask them.
+"""
+
+_AGENTS_EXTRA_EXAMPLE = """
+## About this example
+
+Downloaded with `pywa new examples`. README.md in this folder is the source of truth for what the bot does and how
+to run it: some examples need a one-time setup script (templates, Flows) or bring their own server instead of
+`pywa run`. Treat the code as a reference to adapt, not as vetted production code.
+"""
+
+
+def build_agents_md(is_example: bool = False) -> str:
+    """Render the AGENTS.md written into generated projects and downloaded examples."""
+    if not is_example:
+        return PROJECT_AGENTS_MD
+    head, deploy = PROJECT_AGENTS_MD.split("## Deploy\n", 1)
+    return f"{head}{_AGENTS_EXTRA_EXAMPLE.lstrip()}\n## Deploy\n{deploy}"
+
+
+def write_agent_files(dest: pathlib.Path, is_example: bool) -> None:
+    """Write `AGENTS.md` unless it exists (the user's own agent instructions win)."""
+    agents_md = dest / "AGENTS.md"
+    if not agents_md.exists():
+        agents_md.write_text(build_agents_md(is_example), encoding="utf-8")
+
+
+def _project_pyproject(out_path: pathlib.Path) -> str:
+    name = re.sub(r"[^a-z0-9]+", "-", out_path.resolve().name.lower()).strip("-")
+    return (
+        "[project]\n"
+        f'name = "{name or "my-bot"}"\n'
+        'version = "0.1.0"\n'
+        'requires-python = ">=3.10"\n'
+        'dependencies = ["pywa[server]", "python-dotenv"]\n'
+    )
+
+
 def generate_code(target: str | None, is_async: bool, out_path: pathlib.Path) -> None:
     if target in [None, "project"]:
         code = DEFAULT_PROJECT if is_async else async_code_to_sync(DEFAULT_PROJECT)
-        out_file = out_path / "main.py"
-        if out_file.exists():
+        files = {
+            "main.py": code,
+            "pyproject.toml": _project_pyproject(out_path),
+            ".env.example": PROJECT_ENV_EXAMPLE,
+            ".gitignore": PROJECT_GITIGNORE,
+        }
+        existing = [out_path / name for name in files if (out_path / name).exists()]
+        if existing:
             print(
-                f"❌ Error: File '{out_file}' already exists. Aborting to prevent overwrite. Use --out to specify a different output directory or remove the existing file."
+                f"❌ Error: File '{existing[0]}' already exists. Aborting to prevent overwrite. Use --out to specify a different output directory or remove the existing file."
             )
             return
-        out_file.write_text(code, encoding="utf-8")
-        print(f"✅ Created new Pywa project at {out_file.resolve()}")
+        out_path.mkdir(parents=True, exist_ok=True)
+        for name, content in files.items():
+            (out_path / name).write_text(content, encoding="utf-8")
+        write_agent_files(out_path, is_example=False)
+        print(f"✅ Created new Pywa project at {out_path.resolve()}")
+        print(f"   cd {out_path} && uv sync && cp .env.example .env && uv run pywa dev")
 
 
 def _fetch_examples_manifest(ref: str) -> list[dict]:
@@ -429,12 +740,36 @@ def download_example(
         else:
             dest_file.write_bytes(file_response.content)
 
+    write_agent_files(dest_dir, is_example=True)
+
     print(
         f"✅ Downloaded example {name!r} ({'async' if is_async else 'sync'}) to {dest_dir.resolve()}"
     )
-    print(
-        f"   cd {dest_dir} && pip install -r requirements.txt && cp .env.example .env"
-    )
+    print(f"   cd {dest_dir} && uv sync && cp .env.example .env")
+
+
+CLOUD_COMMANDS = ("cloud", "login", "logout", "whoami", "deploy")
+# Shown in `pywa --help` without importing `pywa_cloud_cli`; the real parsers replace them when one is run.
+_CLOUD_HELP = {
+    "cloud": "Manage your Pywa Cloud bots (see `pywa cloud --help`)",
+    "login": "Log in to Pywa Cloud",
+    "logout": "Forget the stored Pywa Cloud login",
+    "whoami": "Show the current Pywa Cloud login",
+    "deploy": "Build and deploy this folder to a Pywa Cloud bot",
+}
+
+
+def _import_cloud_cli():
+    """Import `pywa_cloud_cli` (part of `pywa[server]`) only when a cloud command is used, to keep the CLI fast."""
+    try:
+        import pywa_cloud_cli
+    except ModuleNotFoundError as e:
+        if e.name != "pywa_cloud_cli":
+            raise  # a broken install: show its real error
+        raise PywaCLIException(
+            "This needs the Pywa Cloud CLI: install `pywa[server]` or `pywa-cloud-cli`."
+        ) from None
+    return pywa_cloud_cli
 
 
 def main() -> None:
@@ -446,7 +781,8 @@ def main() -> None:
             "  pywa dev                          # Run the app in development mode with auto-reload\n"
             "  pywa run                          # Run the app in production mode\n"
             "  pywa new --async -o ./my_bot      # Create a new async Pywa project\n"
-            '  pywa send text --to 123 "Hello"   # Send a text message to a user'
+            '  pywa send text "Hello" --to 123   # Send a text message to a user\n'
+            "  pywa deploy                       # Host the bot on Pywa Cloud (see `pywa cloud --help`)"
         ),
         formatter_class=argparse.RawTextHelpFormatter,
     )
@@ -495,7 +831,30 @@ def main() -> None:
         "--log-level",
         type=str,
         choices=["critical", "error", "warning", "info", "debug", "trace"],
-        help="Log level. Default: info for `run`, debug for `dev`.",
+        help="Log level. Default: info, unless your app configured the `pywa` logger or the root logger itself. "
+        "`debug` and `trace` may include personal data from your users.",
+    )
+    serve_parser.add_argument(
+        "--access-log",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Enable/Disable pywa's access log: one line per handled update or Flow request "
+        "(e.g. `Message(text) wamid.X -> callback (0.5ms)`). Default: on, unless your app configured "
+        "the `pywa.access` logger itself.",
+    )
+    serve_parser.add_argument(
+        "--log-format",
+        type=str,
+        choices=LOG_FORMATS,
+        help="Log line format. `json` prints one JSON object per line (for log aggregators). "
+        "Default: text. Ignored if your app configured logging handlers itself.",
+    )
+    serve_parser.add_argument(
+        "--http-log",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Enable/Disable uvicorn's raw HTTP request log (e.g. `POST /webhook 200`), "
+        "including requests that never become updates. Default: off.",
     )
     serve_parser.add_argument("--ssl-keyfile", type=str, help="SSL key file.")
     serve_parser.add_argument(
@@ -514,7 +873,7 @@ def main() -> None:
             "Examples:\n"
             "  pywa run\n"
             "  pywa run my_bot.py\n"
-            "  pywa run my_bot:wa\n"
+            "  pywa run my_bot.py --app wa\n"
             "  pywa run --port 8080 --host mydomain.com\n"
         ),
         formatter_class=argparse.RawTextHelpFormatter,
@@ -538,12 +897,6 @@ def main() -> None:
         "--timeout-keep-alive",
         type=int,
         help="Close Keep-Alive connections if no new data is received within this timeout (in seconds).",
-    )
-    run_parser.add_argument(
-        "--access-log",
-        action=argparse.BooleanOptionalAction,
-        default=False,
-        help="Enable/Disable HTTP access log. Default: False (off) for production runs.",
     )
 
     # --- DEV PARSER ---
@@ -579,10 +932,23 @@ def main() -> None:
         help="Delay between previous and next check if application needs to be reloaded.",
     )
     dev_parser.add_argument(
-        "--access-log",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Enable/Disable HTTP access log. Default: True (on) for development runs.",
+        "--tunnel",
+        action="store_true",
+        help="Relay a Pywa Cloud bot's live webhooks to this machine (included in `pywa[server]`; needs a login). "
+        "Starts your code with the bot's live WhatsApp credentials (PYWA_TOKEN, PYWA_PHONE_ID, ...), "
+        "replacing any you have set.",
+    )
+    dev_parser.add_argument(
+        "--bot",
+        dest="tunnel_bot_id",
+        default=None,
+        help="With --tunnel: the Pywa Cloud bot id (defaults to the bot this folder is linked to).",
+    )
+    dev_parser.add_argument(
+        "--cloud-env",
+        dest="tunnel_inject_env",
+        action="store_true",
+        help="With --tunnel: also load the bot's own env vars and secrets from Pywa Cloud (variables you already set win).",
     )
 
     # ==========================================
@@ -625,7 +991,7 @@ def main() -> None:
             "  You must provide credentials using --token and --phone-id,\n"
             "  or by setting the `PYWA_TOKEN` and `PYWA_PHONE_ID` environment variables.\n\n"
             "Examples:\n"
-            '  pywa send text --to 1234567890 "Hello there"\n'
+            '  pywa send text "Hello there" --to 1234567890\n'
             '  pywa send image --to 1234567890 ./cat.jpg --caption "Cute cat"\n'
             "  pywa send video --to 1234567890 https://example.com/video.mp4\n"
             '  pywa send document --to 1234567890 ~/Documents/passport.pdf --filename "My Passport"\n'
@@ -770,8 +1136,40 @@ def main() -> None:
         default="master",
         help="Git branch/tag to fetch the example from (default: master).",
     )
+
+    # ==========================================
+    # CLOUD (provided by the `pywa-cloud-cli` package, part of `pywa[server]`)
+    # Imported only when a cloud command is used: the import costs ~100-200 ms.
+    # ==========================================
+    cloud_cli = None
+    if len(sys.argv) > 1 and sys.argv[1] in CLOUD_COMMANDS:
+        try:
+            cloud_cli = _import_cloud_cli()
+        except PywaCLIException as e:
+            print(f"❌ Error: {e}")
+            sys.exit(1)
+        cloud_cli.register(subparsers)
+        cloud_cli.register_shallow(
+            subparsers, [c for c in CLOUD_COMMANDS if c != "cloud"]
+        )
+    else:  # only for `pywa --help`: a cloud command being run is handled above
+        for name, help_text in _CLOUD_HELP.items():
+            subparsers.add_parser(name, help=help_text)
+
     # --- EXECUTION ---
-    args = parser.parse_args()
+    argv = sys.argv[1:]
+    if not argv:
+        # A bare `pywa` shows its help instead of "the following arguments are required: command".
+        parser.print_help()
+        return
+    if argv == ["cloud"]:
+        # Same for a bare `pywa cloud`, instead of "the following arguments are required: <command>".
+        argv = ["cloud", "--help"]
+    args = parser.parse_args(argv)
+
+    if cloud_cli is not None and args.command in CLOUD_COMMANDS:
+        cloud_cli.dispatch(args)
+        return
 
     try:
         if args.command in ["run", "dev"]:
@@ -785,10 +1183,22 @@ def main() -> None:
                 "entrypoint": getattr(args, "entrypoint", None),
             }
 
-            exclude_keys = app_args.keys()
+            tunnel_keys = {"tunnel", "tunnel_bot_id", "tunnel_inject_env"}
+            exclude_keys = app_args.keys() | tunnel_keys
             uvicorn_kwargs = {
                 k: v for k, v in vars(args).items() if k not in exclude_keys
             }
+
+            if getattr(args, "tunnel", False):
+                # Before the server starts: this puts the bot's real credentials into the environment,
+                # which the app (and any `--reload` subprocess) inherits.
+                _import_cloud_cli().start_dev_tunnel(
+                    pathlib.Path.cwd(),
+                    args.tunnel_bot_id,
+                    uvicorn_kwargs.get("port", 8000),
+                    uvicorn_kwargs.get("host", "127.0.0.1"),
+                    inject_env=args.tunnel_inject_env,
+                )
 
             if uvicorn_kwargs.get("reload_dirs"):
                 uvicorn_kwargs["reload_dirs"] = [

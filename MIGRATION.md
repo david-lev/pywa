@@ -448,7 +448,7 @@ created = wa.create_template(
         body=types.NewTemplate.Body(
             text="Buy now and use the code {WA_IPHONE_15} to get {15%} off!"
         ),
-        footer=types.NewTemplate.Footer(text="Powered by PyWa"),
+        footer=types.NewTemplate.Footer(text="Powered by Pywa"),
         buttons=[
             types.NewTemplate.UrlButton(
                 title="Buy Now", url="https://example.com/shop/{iphone15}"
@@ -507,7 +507,7 @@ wa.create_template(
                 code="WA_IPHONE_15",
                 per=15,
             ),
-            FooterText(text="Powered by PyWa"),
+            FooterText(text="Powered by Pywa"),
             Buttons(
                 buttons=[
                     url := URLButton(
