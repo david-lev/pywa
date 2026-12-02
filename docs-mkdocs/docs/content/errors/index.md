@@ -1,3 +1,7 @@
+---
+description: "Handle WhatsApp Cloud API errors in Pywa: one exception class per error code, failed message statuses, and unsupported incoming messages."
+---
+
 # ⚠️ Errors
 
 Exceptions in `pywa` are a key mechanism for letting you know **what went wrong and why**. They appear in two main ways:

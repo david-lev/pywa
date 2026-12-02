@@ -1,3 +1,7 @@
+---
+description: "Wait for a user's next WhatsApp reply inline with Pywa listeners to build step-by-step conversations without extra handlers."
+---
+
 # 📥 Listeners
 
 When your bot needs more than a single reply — for example, asking a follow-up question or collecting a sequence of inputs — listeners let you pause execution and wait for the user's next message, right inside the same handler function. No extra handler needed.

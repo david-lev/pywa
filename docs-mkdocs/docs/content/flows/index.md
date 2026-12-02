@@ -1,3 +1,7 @@
+---
+description: "Build WhatsApp Flows in pure Python with Pywa: define screens and components, create and publish flows, and handle dynamic flow requests."
+---
+
 # ♻️ Flows
 
 Pywa has built-in support for WhatsApp Flows, allowing you to create rich, structured interactions with your users directly within WhatsApp.

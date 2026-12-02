@@ -19,9 +19,18 @@ from pathlib import Path
 
 TOOLS = Path(__file__).parent
 
+
+def site_url() -> str:
+    """``site_url`` of ``mkdocs.yml`` (with a trailing slash), for the absolute canonical of a stub."""
+    text = (TOOLS.parent.parent / "mkdocs.yml").read_text()
+    return (
+        re.search(r"^site_url:\s*(\S+)", text, re.MULTILINE).group(1).rstrip("/") + "/"
+    )
+
+
 STUB = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Redirecting…</title>
-<link rel="canonical" href="{url}"><meta name="robots" content="noindex">
+<link rel="canonical" href="{canonical}">
 <meta http-equiv="refresh" content="0; url={url}">
 <script>location.replace({url!r} + location.hash)</script></head>
 <body>Redirecting to <a href="{url}">{url}</a>…</body></html>
@@ -37,6 +46,7 @@ def target_dir(new_md: str) -> str:
 
 def write_redirects(site: Path) -> int:
     redirects = json.loads((TOOLS / "redirects.json").read_text())
+    base = site_url()
     written = 0
     for old, new_md in redirects.items():
         dest = site / old
@@ -45,7 +55,7 @@ def write_redirects(site: Path) -> int:
         url = os.path.relpath(target_dir(new_md) or ".", os.path.dirname(old) or ".")
         url = "./" if url == "." else url + ("/" if not url.endswith("/") else "")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(STUB.format(url=url))
+        dest.write_text(STUB.format(url=url, canonical=base + target_dir(new_md)))
         written += 1
     return written
 
@@ -120,6 +130,9 @@ def write_anchor_aliases(site: Path) -> int:
                 aliases.setdefault(old, new_id)
         if aliases:
             pages[key] = aliases
+    # headings that were renamed or removed by hand (e.g. the README sections of the home page)
+    for key, extra in json.loads((TOOLS / "extra_aliases.json").read_text()).items():
+        pages.setdefault(key, {}).update(extra)
     data = {
         "global": json.loads((TOOLS / "autodoc_aliases.json").read_text()),
         "pages": pages,

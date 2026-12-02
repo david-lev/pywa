@@ -1,3 +1,7 @@
+---
+description: "Handle WhatsApp Business Calling API events with Pywa: call permissions, connect, terminate and status updates for voice calls."
+---
+
 # 📞 Calls
 
 The WhatsApp Business Calling API enables you to initiate and receive calls with users on WhatsApp using voice-over-internet protocol (VoIP).

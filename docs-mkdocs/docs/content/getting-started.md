@@ -1,3 +1,7 @@
+---
+description: "Install Pywa, create a Meta app with the WhatsApp use case, get your phone number ID and access token, and send your first WhatsApp message from Python."
+---
+
 # ⚙️ Get Started
 
 This page walks you through installing pywa, creating a WhatsApp app on Meta, and sending your first message. If you already have your **Phone ID** and **Token**, jump straight to [Send a Message](#send-a-message).

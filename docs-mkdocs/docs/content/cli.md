@@ -1,3 +1,7 @@
+---
+description: "The pywa command line: scaffold a bot, run it with hot reload using pywa dev, serve it with pywa run, download example bots and send messages."
+---
+
 # 💻 Command-Line Interface
 
 Pywa includes a powerful command-line interface (CLI) that simplifies generating, serving, developing, and testing your WhatsApp applications.

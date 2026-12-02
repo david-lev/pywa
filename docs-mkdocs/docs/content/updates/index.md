@@ -1,3 +1,7 @@
+---
+description: "Every update Pywa delivers from WhatsApp webhooks as typed objects: messages, callback buttons, message statuses, calls, template updates and more."
+---
+
 # 💬 Updates
 
 Updates are the **incoming events** from the WhatsApp Cloud API. They are sent to your webhook URL and converted by Pywa into type-safe objects that are easy to handle.

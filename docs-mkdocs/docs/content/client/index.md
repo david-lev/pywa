@@ -1,3 +1,7 @@
+---
+description: "The Pywa WhatsApp client: send messages and media, receive updates, and manage templates, Flows, business profiles and phone numbers from Python."
+---
+
 # 🔌 Client
 
 The [`WhatsApp`][pywa.client.WhatsApp] client is the heart of the **pywa** library. It is responsible for managing communication with the WhatsApp Business API.

@@ -1,3 +1,7 @@
+---
+description: "Create, send and manage WhatsApp message templates with Pywa: headers, body parameters, buttons, media, and authentication templates."
+---
+
 # 📄 Templates
 
 In the realm of WhatsApp messaging, templates serve as pre-approved message structures that businesses can use to initiate conversations with users. These templates are essential for sending notifications, updates, or any message that requires prior approval from WhatsApp.

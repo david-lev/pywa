@@ -1,3 +1,7 @@
+---
+description: "Route WhatsApp updates with Pywa's composable filters: combine text, media, command and sender filters with &, | and ~."
+---
+
 # 🔬 Filters
 
 Filters are conditions that decide whether an incoming update should be handled or ignored. Pass them to any handler and pywa will only call your callback when the filter matches.

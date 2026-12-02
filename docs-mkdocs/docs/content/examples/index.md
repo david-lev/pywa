@@ -1,3 +1,7 @@
+---
+description: "Code recipes and complete example bots for Pywa: sending messages and media, interactive messages, templates, Flows and sign-up forms."
+---
+
 # 💡 Examples
 
 Welcome to the examples gallery! Here you can find practical code recipes and complete bot implementations showcasing various features of Pywa.

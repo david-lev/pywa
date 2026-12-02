@@ -1,3 +1,7 @@
+---
+description: "Register Pywa handlers for incoming WhatsApp messages, button clicks and statuses, set up your webhook callback URL, and run the server with pywa dev."
+---
+
 # 🎛️ Handlers
 
 Handlers are where your bot reacts to incoming WhatsApp updates.

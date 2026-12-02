@@ -1,3 +1,7 @@
+---
+description: "Create and manage WhatsApp groups from Python with Pywa: group invite links, join requests, participants and group settings."
+---
+
 # 👥 Groups
 
 Groups are an invite-only experience where participants join using a group invite link you send them. This invite link provides context about the group, helping the user decide whether they want to join.
