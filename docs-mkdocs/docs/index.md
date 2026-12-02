@@ -2,6 +2,6 @@
 
 ## 📝 Changelog
 
---8<-- "CHANGELOG.md:1:30"
+--8<-- "CHANGELOG.md:3:30"
 
 See the full changelog [here](content/changelog.md).

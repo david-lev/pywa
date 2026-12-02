@@ -47,9 +47,7 @@ pip install -U "pywa[cryptography]"      # adds Flow encryption
 pip install -U "pywa[server,cryptography]"
 ```
 
-Building with a coding agent? Give it the pywa skill (Claude Code: `/plugin marketplace add david-lev/pywa`, then
-`/plugin install pywa@pywa`; other agents: copy [`plugins/pywa/skills/pywa`](https://github.com/david-lev/pywa/tree/master/plugins/pywa/skills/pywa) into their
-skills folder). `pywa new` also writes an `AGENTS.md` into every new project.
+<p>Building with a coding agent? Give it the pywa skill (Claude Code: <code>/plugin marketplace add david-lev/pywa</code>, then <code>/plugin install pywa@pywa</code>; other agents: copy <a href="https://github.com/david-lev/pywa/tree/master/plugins/pywa/skills/pywa"><code>plugins/pywa/skills/pywa</code></a> into their skills folder). <code>pywa new</code> also writes an <code>AGENTS.md</code> into every new project.</p>
 
 </details>
 
@@ -119,10 +117,7 @@ your laptop.
 
 <br>
 
-Install [ngrok](https://pypi.org/project/ngrok/) (`pip install ngrok`), add `NGROK_AUTH_TOKEN` to your `.env`
-([get a token](https://dashboard.ngrok.com/get-started/your-authtoken)), and pass the tunnel's URL as
-`callback_url`. Pywa registers the webhook on startup, so there is nothing to configure in the Meta dashboard.
-This needs `app_id` too:
+<p>Install <a href="https://pypi.org/project/ngrok/">ngrok</a> (<code>pip install ngrok</code>), add <code>NGROK_AUTH_TOKEN</code> to your <code>.env</code> (<a href="https://dashboard.ngrok.com/get-started/your-authtoken">get a token</a>), and pass the tunnel's URL as <code>callback_url</code>. Pywa registers the webhook on startup, so there is nothing to configure in the Meta dashboard. This needs <code>app_id</code> too:</p>
 
 ```python
 import os
@@ -147,9 +142,7 @@ def echo(_: WhatsApp, msg: types.Message):
     msg.reply(f"You said: {msg.text}")
 ```
 
-Then run `pywa dev`. With a free [static ngrok domain](https://dashboard.ngrok.com/domains)
-(`utils.start_ngrok_tunnel(domain="your-name.ngrok-free.app", ...)`), the URL stays the same between restarts, so
-you can remove `callback_url` after the first successful registration. Cloudflare Tunnel works too.
+<p>Then run <code>pywa dev</code>. With a free <a href="https://dashboard.ngrok.com/domains">static ngrok domain</a> (<code>utils.start_ngrok_tunnel(domain="your-name.ngrok-free.app", ...)</code>), the URL stays the same between restarts, so you can remove <code>callback_url</code> after the first successful registration. Cloudflare Tunnel works too.</p>
 
 </details>
 
@@ -347,7 +340,7 @@ def on_signup(_: WhatsApp, flow: types.FlowCompletion):
 <summary><strong>Account & resource management</strong></summary>
 
 
-Beyond messaging, Pywa gives you full control over your WhatsApp Business resources:
+<p>Beyond messaging, Pywa gives you full control over your WhatsApp Business resources:</p>
 
 ```python
 from pywa import WhatsApp
@@ -386,8 +379,7 @@ wa.block_users(users=["9876543210"])
 blocked = wa.get_blocked_users()
 ```
 
-> See the [Client guide](https://pywa.readthedocs.io/en/latest/content/client/overview.html) for the full resource
-> management API — templates, flows, media, QR codes, commerce, groups, calls, and more.
+<blockquote>See the <a href="https://pywa.readthedocs.io/en/latest/content/client/overview.html">Client guide</a> for the full resource management API — templates, flows, media, QR codes, commerce, groups, calls, and more.</blockquote>
 
 </details>
 
@@ -395,8 +387,7 @@ blocked = wa.get_blocked_users()
 <summary><strong>Partners & Tech Providers</strong></summary>
 
 
-Building a platform on top of WhatsApp? Pywa supports multi-WABA management, phone number provisioning, and callback
-routing for [Solution Partners](https://developers.facebook.com/docs/whatsapp/solution-partners) and Tech Providers:
+<p>Building a platform on top of WhatsApp? Pywa supports multi-WABA management, phone number provisioning, and callback routing for <a href="https://developers.facebook.com/docs/whatsapp/solution-partners">Solution Partners</a> and Tech Providers:</p>
 
 ```python
 from pywa import WhatsApp, types, filters
