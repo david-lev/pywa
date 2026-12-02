@@ -9,6 +9,6 @@ It provides a way to manage call permissions, initiate calls, and handle call ev
 
     WORK IN PROGRESS: Pywa support for WhatsApp calls is still under development. The API is fully implemented and tested, but no actual calls have been made yet.
 
-    For full documentation of the Cloud API Calling, see the official documentation: <https://developers.facebook.com/docs/whatsapp/cloud-api/calling>
+    For full documentation of the Cloud API Calling, see the official documentation: <https://developers.facebook.com/documentation/business-messaging/whatsapp/calling>
 
 - [Call Types](types.md)

@@ -7,6 +7,7 @@ disk, and sending outbound media straight from a remote URL.
 
 import os
 import pathlib
+import tempfile
 
 import dotenv
 
@@ -21,8 +22,13 @@ wa = WhatsApp(
     app_secret=os.environ["PYWA_APP_SECRET"],
 )
 
-DOWNLOADS_DIR = pathlib.Path(__file__).parent / "downloads"
-DOWNLOADS_DIR.mkdir(exist_ok=True)
+# The code folder can be read-only (e.g. on Pywa Cloud), so default to the system temp dir.
+# Set DOWNLOADS_DIR to keep files somewhere permanent.
+DOWNLOADS_DIR = pathlib.Path(
+    os.getenv("DOWNLOADS_DIR")
+    or pathlib.Path(tempfile.gettempdir()) / "pywa-media-inbox"
+)
+DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 CAT_IMAGE_URL = "https://cataas.com/cat"
 

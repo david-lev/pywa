@@ -49,7 +49,7 @@ openssl rsa -in private.pem -outform PEM -pubout -out public.pem
 ```
 
 Fill in `.env` with your credentials, plus a stable `CALLBACK_URL` (your real domain or a static
-tunnel domain), and put the contents of `private.pem` in `PYWA_FLOW_PRIVATE_KEY`.
+tunnel domain), and put the contents of `private.pem` in `PYWA_BUSINESS_PRIVATE_KEY`.
 
 **One-time step — create the flow:**
 

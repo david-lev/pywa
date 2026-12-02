@@ -58,7 +58,7 @@ wa = WhatsApp(...)
 
 @wa.on_message_status(filters.failed)
 def handle_failed_message(client: WhatsApp, status: types.MessageStatus):
-    logging.error("Message failed to send to %s: %s", status.fron_user, status.error)
+    logging.error("Message failed to send to %s: %s", status.from_user, status.error)
 ```
 
 
@@ -95,7 +95,7 @@ def handle_failed_reengagement(client: WhatsApp, status: types.MessageStatus):
     )
 
 
-@wa.on_status_message(filters.failed_with(errors.MediaUploadError))
+@wa.on_message_status(filters.failed_with(errors.MediaUploadError))
 def handle_failed_sent_media(client: WhatsApp, status: types.MessageStatus):
     logging.error(
         "Message failed to send to %s: %s", status.from_user.wa_id, status.error
@@ -103,7 +103,7 @@ def handle_failed_sent_media(client: WhatsApp, status: types.MessageStatus):
     status.reply_text("Sorry, I can't upload this file")
 
 
-@wa.on_status_message(filters.failed_with(errors.MediaDownloadError))
+@wa.on_message_status(filters.failed_with(errors.MediaDownloadError))
 def handle_failed_received_media(client: WhatsApp, status: types.MessageStatus):
     logging.error(
         "Got a media download error from %s: %s", status.from_user.wa_id, status.error

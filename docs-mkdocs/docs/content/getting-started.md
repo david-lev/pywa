@@ -1,6 +1,6 @@
 # ⚙️ Get Started
 
-This page walks you through installing pywa, creating a WhatsApp app on Meta, and sending your first message. If you already have your **Phone ID** and **Token**, jump straight to `Send a Message <gs-send-message>`.
+This page walks you through installing pywa, creating a WhatsApp app on Meta, and sending your first message. If you already have your **Phone ID** and **Token**, jump straight to [Send a Message](#send-a-message).
 
 ## ⬇️ Installation
 
@@ -41,78 +41,48 @@ pip3 install -U "pywa[cryptography]"
 
 ## Create a WhatsApp Application
 
-Already have a Facebook App? `Jump to Setup the App → <gs-setup-app>`
+Already have a Meta app with the WhatsApp use case? [Jump to Setup the App →](#setup-the-app)
 
-To use the WhatsApp Cloud API, you need a Facebook App. If you don't have a Facebook Developer account, [register here](https://developers.facebook.com/).
+To use the WhatsApp Cloud API you need a Meta app. If you don't have a Meta developer account yet, [register here](https://developers.facebook.com/async/registration/).
 
-1.  Go to [Meta for Developers \> My Apps](https://developers.facebook.com/apps/) and create a new app.
-    - Or click [here](https://developers.facebook.com/apps/create/?show_additional_prod_app_info=false) to go directly to the app creation page.
-2.  Select **Business** as the app type and click **Next**.
+1.  Open the [Meta App Dashboard](https://developers.facebook.com/apps) and click **Create App**.
+2.  Enter the app name and your email.
+3.  Select the **Connect with customers through WhatsApp** use case and click **Next**.
+4.  Select an existing business portfolio or create a new one, then click **Next**.
+5.  A list of publishing requirements is shown. You may not have any yet. Click **Next**.
+6.  Check the details, then click **Create app**.
 
-
-??? example "Show"
-
-    ![Select app type](../_static/guides/select-app-type.webp)
-
-
-3.  Fill in the app name and email, then click **Create App**.
+You are taken to **Customize use case > Connect on WhatsApp > Quickstart** in the dashboard.
 
 
-??? example "Show"
-
-    ![Fill app details](../_static/guides/fill-app-details.webp)
-
-
-4.  In **Add products to your app**, search for **WhatsApp** and click **Set Up**.
-
-
-??? example "Show"
-
-    ![Setup WhatsApp product](../_static/guides/setup-whatsapp-product.webp)
-
-
-5.  Select a **Meta Business Account**, accept the terms, and click **Submit**. If you don't have a Business Account, you will need to create one.
-
-
-??? example "Show"
-
-    ![Select meta business](../_static/guides/select-meta-business-account.webp)
-
-
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+---
 
 ## Setup the App
 
-Already have your **Phone ID** and **Token**? `Jump to Send a Message → <gs-send-message>`
+Already have your **Phone ID** and **Token**? [Jump to Send a Message →](#send-a-message)
 
-6.  In the left menu (under **Products**), expand **WhatsApp** and click **API Setup**.
-
-
-??? example "Show"
-
-    ![API setup](../_static/guides/api-setup.webp)
-
-
-- Copy the **Temporary access token** (valid for 24h) and the **Phone number ID**.
-
+1.  On the Quickstart page, click **Start using the API**. This opens **API Setup**.
+2.  Connect your app to a Messaging account (the WhatsApp Business Account, or WABA). Pick an existing one or click **Create a WhatsApp Business account**. If you created a new business portfolio with the app, an account may already exist: check that it is selected.
+3.  Click **Generate access token** and copy the **temporary access token**. It expires quickly, so you will have to generate a new one every day or so while testing.
+4.  Under **From**, pick the test phone number Meta provides (or add your own) and copy its **Phone number ID**. Copy the Messaging account ID (`waba_id`) too if you plan to manage templates or flows.
 
 !!! note
 
-    Learn [how to create a permanent token](https://developers.facebook.com/docs/whatsapp/business-management-api/get-started).
+    The temporary token is only for trying things out. For a bot you keep running, create a **system user** token, which does not expire quickly:
 
+    1.  Open [Business Settings](https://business.facebook.com/latest/settings) and go to **System users**.
+    2.  Click **Add**, create a system user, then select it and click **Assign Assets**.
+    3.  Give it **Full control** of your app (**Manage app**) and of your WhatsApp account.
+    4.  Click **Generate token**, and add the permissions `business_management`, `whatsapp_business_management` and `whatsapp_business_messaging`.
 
+    See Meta's [access tokens guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens#system-user-access-tokens) for details.
 
 !!! warning
 
-    If you haven't connected a real phone number, you can use a test number provided by Meta. You can send messages to up to 5 allowed numbers. Add them in the **Manage phone number list**.
+    If you haven't connected a real phone number, you can use the test number provided by Meta. To message someone from it, add their number in the **To** field of **API Setup** and verify it there.
 
 
-    ??? example "Show"
-
-        ![Test number setup](../_static/guides/verify-phone-number-for-testing.webp)
-
-
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+---
 
 ## Send a Message
 
@@ -144,7 +114,7 @@ wa.send_image(
 !!! note
 
     - For **Test Numbers**, add recipients to the allowed numbers list.
-    - Free-form messages can only be received if the recipient messaged your number in the last 24h. See [WhatsApp policy](https://business.whatsapp.com/policy).
+    - You can send free-form (non-template) messages only within 24 hours of the user's last message to your number (the [customer service window](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages#customer-service-windows)). Outside it, send a [template](templates/index.md). See also the [WhatsApp policy](https://business.whatsapp.com/policy).
 
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

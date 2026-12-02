@@ -317,7 +317,7 @@ WhatsApp Flows can be dynamic, allowing your server to handle user actions and r
 
 !!! warning
 
-    Because dynamic flow requests and responses contain sensitive data, Meta requires them to be encrypted using [WhatsApp Business Encryption](https://developers.facebook.com/docs/whatsapp/cloud-api/reference/whatsapp-business-encryption).
+    Because dynamic flow requests and responses contain sensitive data, Meta requires them to be encrypted using [WhatsApp Business Encryption](https://developers.facebook.com/documentation/business-messaging/whatsapp/flows/guides/whatsapp-business-encryption).
 
     Before handling dynamic flows, you must generate and upload an RSA key pair:
 
@@ -810,7 +810,7 @@ This flow has 4 screens:
 Let's dive into the main concepts of dynamic flows:
 
 - **data_api_version**: This is the version of the data API that the flow uses. It is used to determine how the data is exchanged between the client and the server. The current version is `3.0`.
-- **routing_model**: This is a dictionary that defines the flow routing. It maps screen ids to other screen ids that can be navigated to from the current screen. For example, from the `SIGN_IN` screen, you can navigate to the `SIGN_UP` or `FORGOT_PASSWORD` screens. You can read more about Routing Model in [developers.facebook.com](https://developers.facebook.com/docs/whatsapp/flows/reference/flowjson#routing-model).
+- **routing_model**: This is a dictionary that defines the flow routing. It maps screen ids to other screen ids that can be navigated to from the current screen. For example, from the `SIGN_IN` screen, you can navigate to the `SIGN_UP` or `FORGOT_PASSWORD` screens. You can read more about Routing Model in [developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/flows/guides/flowjson).
 - **data**: This is a list of [`ScreenData`][pywa.types.flows.ScreenData] objects that define the data that should be provided to the screen when navigating to it. This data can be used to pre-fill the form fields or provide other information to the user. For example, in the `SIGN_IN` screen, we have a `welcome` screen data that provides a welcome message and a `default_email` screen data that provides a default email address to pre-fill the email field (you will see why we need it later).
 - **ref**: This is a reference to the screen data or the component that stores an user input. It is used to refer to the data inside the flow. For example, in the `SIGN_IN` screen, we have a `signin_email` component that has a reference to the email field. We can use this reference to get the value of the email field when the user submits the form.
 - **on_click_action**: This is an action that is executed when the user clicks on a button or a link. It can be a [`DataExchangeAction`][pywa.types.flows.DataExchangeAction], [`NavigateAction`][pywa.types.flows.NavigateAction], [`CompleteAction`][pywa.types.flows.CompleteAction] or [`OpenURLAction`][pywa.types.flows.OpenURLAction]. For example, in the `SIGN_IN` screen, we have a `Footer` component with a label "Sign in" that has an [`DataExchangeAction`][pywa.types.flows.DataExchangeAction] that sends the email and password to the server when the user clicks on it. the server will then validate the credentials and respond with the next screen to display or close the flow.

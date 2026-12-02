@@ -40,7 +40,7 @@ pywa dev
 ## Try it
 
 Send the bot a photo, a video, a document, a voice note, or a sticker — it saves each one under
-`./downloads/` and confirms the filename. Send `/cat` for a bonus reply with a remote image.
+`DOWNLOADS_DIR` (default: a `pywa-media-inbox` folder in the system temp dir) and confirms the filename. Send `/cat` for a bonus reply with a remote image.
 
 ## Notes
 

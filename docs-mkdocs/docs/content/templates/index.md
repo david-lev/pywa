@@ -8,9 +8,9 @@ Think of templates as reusable message blueprints that ensure your communication
 
 Pywa offers a comprehensive and intuitive interface to create, manage, and send these templates seamlessly. Whether you're looking to send promotional offers, account updates, or authentication codes, Pywa's templating system ensures your messages are structured, consistent, and compliant with WhatsApp's guidelines.
 
-- From [developers.facebook.com](https://developers.facebook.com/docs/whatsapp/business-management-api/message-templates):
+- From [developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview):
 
-  > Templates are WhatsApp Business Account assets that can be sent in template messages via Cloud API or Marketing Messages Lite API. Template messages are the only type of message that can be sent to WhatsApp users outside of a [customer service window](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-messages/#customer-service-windows), so templates are commonly used when messaging users in bulk, or when you need to message a user, but no customer service window is open between you and the user.
+  > Templates are Messaging account assets that can be sent in template messages via Cloud API or Marketing Messages API for WhatsApp. Template messages are the only type of message that can be sent to WhatsApp users outside of a [customer service window](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages#customer-service-windows), so templates are commonly used when messaging users in bulk, or when you need to message a user, but no customer service window is open between you and the user.
 
 ## Defining Template
 
@@ -511,7 +511,7 @@ wa.send_template(
 
 Pywa also provides an easy way to create templates from the Template Library. The library contains a collection of pre-defined templates that you can use to quickly create and send messages without having to define them from scratch.
 
-From [developers.facebook.com](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates/template-library):
+From [developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-library):
 
 > ![Template Library](../../_static/guides/template-library.webp)
 >

@@ -48,5 +48,15 @@ cp .env.example .env   # fill in your credentials
 pywa dev
 ```
 
+## Deploying to Pywa Cloud
+
+Examples 01–11 run on [Pywa Cloud](https://pywa.cloud) with `pywa deploy`: they read their credentials from the
+`PYWA_*` variables Pywa Cloud provides and never set `callback_url`. Three things to know:
+
+- **State is in memory.** The dicts in 02, 03, 04, 05, 06, 07 and 10 reset on every deploy and restart. Use a
+  database for anything that must survive.
+- **The code folder is read-only**, apart from a small scratch space (example 11 uses the temp dir).
+- **Example 12 does not work there**: it passes `server=`, which `pywa run` rejects.
+
 Each README has example-specific setup steps (e.g. running a one-time `setup_template.py` or
 `setup_flow.py` script) where relevant.

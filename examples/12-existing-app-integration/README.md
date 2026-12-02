@@ -46,6 +46,11 @@ app's lifecycle isn't pywa's to manage. When you own the app, you run it the sam
 any other FastAPI/Flask app (`fastapi dev`/`fastapi run`, `uvicorn main:app`, `flask run`, a
 production ASGI/WSGI server, etc.).
 
+## Pywa Cloud
+
+Not compatible. Pywa Cloud runs your bot with `pywa run`, which refuses a client created with `server=`. Use any
+other example, or run this one on your own host.
+
 ## Try it
 
 - `curl http://localhost:8000/health` → your own route, unrelated to WhatsApp, works as normal.

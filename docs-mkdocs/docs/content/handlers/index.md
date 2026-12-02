@@ -18,13 +18,16 @@ This guide starts with the day-to-day part: writing handlers.
 A handler callback receives the WhatsApp client and the update object.
 
 
-```python title="main.py" linenums="1" hl_lines="9-11"
+```python title="main.py" linenums="1" hl_lines="13-15"
+import os
+
 from pywa import WhatsApp, filters, types
 
 wa = WhatsApp(
-    phone_id="1234567890",
-    token="EAA...",
-    verify_token="my-verify-token",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 
@@ -234,23 +237,29 @@ WhatsApp sends updates to a public HTTPS callback URL. During local development,
 
 Pywa provides [`start_ngrok_tunnel()`][pywa.utils.start_ngrok_tunnel] for this:
 
+!!! note "Hosting on Pywa Cloud"
 
-```python title="main.py" linenums="1" hl_lines="1 3-7 14"
+    [Pywa Cloud](https://pywa.cloud) gives your bot a public HTTPS webhook and registers it with Meta for you. Do not pass `callback_url` or `server=` there, and read the credentials from the environment variables Pywa Cloud provides (`PYWA_TOKEN`, `PYWA_PHONE_ID`, `PYWA_APP_ID`, `PYWA_APP_SECRET`, `PYWA_WABA_ID`). The bot only needs a module-level `WhatsApp` instance that `pywa run` can find.
+
+
+```python title="main.py" linenums="1" hl_lines="3 5-9 16"
+import os
+
 from pywa import WhatsApp, filters, types, utils
 
 callback_url = utils.start_ngrok_tunnel(
     port=8000,
-    auth_token="your-ngrok-auth-token",
+    auth_token=os.environ["NGROK_AUTH_TOKEN"],
     domain="subdomain.ngrok-free.app",
 )
 
 wa = WhatsApp(
-    phone_id="1234567890",
-    token="EAA...",
-    app_id="1234567890",
-    app_secret="xxxx",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_id=os.environ["PYWA_APP_ID"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
     callback_url=callback_url,
-    verify_token="my-verify-token",
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 
@@ -345,10 +354,10 @@ If you prefer to register the URL yourself:
 
 1.  Create the client with the same `verify_token` you will enter in Meta.
 2.  Start the app so pywa can answer the verification challenge.
-3.  Open **App Dashboard \> WhatsApp \> Configuration**.
+3.  Open **App Dashboard \> Use cases \> Customize \> Configuration**. (Apps created without the WhatsApp use case: **App Dashboard \> WhatsApp \> Configuration**.)
 4.  Enter your public callback URL and verify token.
 
-![Register Callback URL](../../_static/guides/register-callback-url.webp)
+![Register Callback URL (older dashboard layout)](../../_static/guides/register-callback-url.webp)
 
 
 ```python title="main.py" linenums="1" hl_lines="5"
@@ -365,9 +374,9 @@ wa = WhatsApp(
 
 When registering manually, make sure your app is subscribed to the webhook fields you need.
 
-Go to **App Dashboard \> WhatsApp \> Configuration** and scroll to **Webhook Fields**.
+Go to **App Dashboard \> Use cases \> Customize \> Configuration** (older apps: **App Dashboard \> WhatsApp \> Configuration**) and scroll to **Webhook Fields**.
 
-![Subscribe to Webhook Fields](../../_static/guides/subscribe-webhook-fields.webp)
+![Subscribe to Webhook Fields (older dashboard layout)](../../_static/guides/subscribe-webhook-fields.webp)
 
 Pywa can process these fields:
 
@@ -520,6 +529,10 @@ if __name__ == "__main__":
 
 
 If you pass a custom FastAPI or Flask server, pywa does not run it for you.
+
+!!! warning
+
+    `pywa dev`, `pywa run` and Pywa Cloud refuse a client that was created with `server=`, because the server's lifecycle is yours. Use pywa's own server for those.
 
 ## Handler Order and Flow
 

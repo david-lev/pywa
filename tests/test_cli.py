@@ -906,7 +906,7 @@ def _example_env() -> dict[str, str]:
         "PYWA_APP_ID": "100000000000000",
         "PYWA_APP_SECRET": "test-app-secret",
         "PYWA_WABA_ID": "100000000000000",
-        "PYWA_FLOW_PRIVATE_KEY": "dummy-private-key-for-import-smoke-test",
+        "PYWA_BUSINESS_PRIVATE_KEY": "dummy-private-key-for-import-smoke-test",
         "LOAN_FLOW_ID": "test-flow-id",
     }
 

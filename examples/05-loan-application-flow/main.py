@@ -31,8 +31,8 @@ wa = WhatsApp(
     app_secret=os.environ["PYWA_APP_SECRET"],
     waba_id=os.environ["PYWA_WABA_ID"],
     # The contents of private.pem (the PEM text itself, not a path).
-    business_private_key=os.environ["PYWA_FLOW_PRIVATE_KEY"],
-    business_private_key_password=os.getenv("BUSINESS_PRIVATE_KEY_PASSWORD"),
+    business_private_key=os.environ["PYWA_BUSINESS_PRIVATE_KEY"],
+    business_private_key_password=os.getenv("PYWA_BUSINESS_PRIVATE_KEY_PASSWORD"),
 )
 
 LOAN_FLOW_ID = os.environ["LOAN_FLOW_ID"]

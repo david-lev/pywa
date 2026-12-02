@@ -2,18 +2,23 @@
 
 This page contains complete, working examples of bots you can create using pywa.
 
+Every bot reads its credentials from environment variables (`PYWA_PHONE_ID`, `PYWA_TOKEN`, `PYWA_APP_SECRET`, `PYWA_VERIFY_TOKEN`), so the same file runs locally and on a host without edits. `app_secret` is required: pywa uses it to verify that webhooks come from Meta, and the server refuses to start without it.
+
 ## 👋 Hello Bot
 
 This is a simple bot that welcomes the user when they send a message.
 
 
 ```python linenums="1"
+import os
+
 from pywa import WhatsApp, types
 
 wa = WhatsApp(
-    phone_id="your_phone_number",
-    token="your_token",
-    verify_token="xyzxyz",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 
@@ -33,12 +38,15 @@ This is a simple bot that echoes back the user's message.
 
 
 ```python linenums="1"
+import os
+
 from pywa import WhatsApp, types
 
 wa = WhatsApp(
-    phone_id="your_phone_number",
-    token="your_token",
-    verify_token="xyzxyz",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 
@@ -60,12 +68,15 @@ This is a simple bot that uploads files from URLs.
 
 
 ```python linenums="1"
+import os
+
 from pywa import WhatsApp, types, filters, errors
 
 wa = WhatsApp(
-    phone_id="your_phone_number",
-    token="your_token",
-    verify_token="xyzxyz",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 
@@ -103,13 +114,15 @@ Usage:
 
 
 ```python
+import os
 import re
 from pywa import WhatsApp, types, filters
 
 wa = WhatsApp(
-    phone_id="your_phone_number",
-    token="your_token",
-    verify_token="xyzxyz",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 pattern = re.compile(r"^(\d+)\s*([+*/-])\s*(\d+)$")
@@ -150,6 +163,7 @@ A simple WhatsApp bot that translates text messages to other languages.
 
 
 ```python linenums="1"
+import os
 import logging
 import googletrans  # pip3 install googletrans==4.0.0-rc1
 from pywa import WhatsApp, types, filters
@@ -157,9 +171,10 @@ from pywa import WhatsApp, types, filters
 translator = googletrans.Translator()
 
 wa = WhatsApp(
-    phone_id="your_phone_number",
-    token="your_token",
-    verify_token="xyzxyz",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 MESSAGE_ID_TO_TEXT: dict[str, str] = {}  # msg_id -> text
@@ -244,12 +259,15 @@ This example shows how to create a simple bot that replies with a random image f
 
 
 ```python linenums="1"
+import os
+
 from pywa import WhatsApp, types
 
 wa = WhatsApp(
-    phone_id="your_phone_number",
-    token="your_token",
-    verify_token="xyzxyz",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 
@@ -272,14 +290,16 @@ This example shows how to create a bot that removes the background from an image
 
 
 ```python linenums="1"
+import os
 import logging
 import httpx
 from pywa import WhatsApp, types
 
 wa = WhatsApp(
-    phone_id="your_phone_number",
-    token="your_token",
-    verify_token="xyzxyz",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 REMOVEBG_API_KEY = "your_api_key"  # https://www.remove.bg/api
