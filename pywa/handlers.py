@@ -140,6 +140,14 @@ _FlowRequestCallback: TypeAlias = Callable[
 ]
 """Type hint for the flow request handler."""
 
+_FlowCallbackT = TypeVar(
+    "_FlowCallbackT",
+    bound=Callable[
+        [Any, Any], FlowResponse | dict | None | Awaitable[FlowResponse | dict | None]
+    ],
+)
+"""A flow request callback of the sync or the async client: the decorators return it unchanged."""
+
 _RawUpdateCallback: TypeAlias = Callable[["WhatsApp", RawUpdate], Any | Awaitable[Any]]
 _MessageCallback: TypeAlias = Callable[["WhatsApp", Message], Any | Awaitable[Any]]
 _EditedMessageCallback: TypeAlias = Callable[
@@ -229,47 +237,10 @@ _logger = logging.getLogger(__name__)
 _UpdateType = TypeVar("_UpdateType")
 _WhatsAppT = TypeVar("_WhatsAppT", bound="WhatsApp")
 """
-Bound to the actual ``WhatsApp`` subtype (sync or async) the decorator is called on, so that
-e.g. ``@wa.on_message`` requires callbacks typed with the same ``WhatsApp`` class as ``wa``.
+Bound to the actual ``WhatsApp`` subtype the decorator is called on, so that e.g. ``@wa.on_message``
+requires callbacks typed with the same ``WhatsApp`` class as ``wa``. (The async client has its own
+overloads, generated into ``pywa_async/_handler_decorators.py``.)
 """
-_RawUpdateT = TypeVar("_RawUpdateT", bound="RawUpdate")
-_MessageT = TypeVar("_MessageT", bound="Message")
-_CallbackButtonT = TypeVar("_CallbackButtonT", bound="CallbackButton")
-_CallbackSelectionT = TypeVar("_CallbackSelectionT", bound="CallbackSelection")
-_MessageStatusT = TypeVar("_MessageStatusT", bound="MessageStatus")
-_GroupMessageStatusesT = TypeVar("_GroupMessageStatusesT", bound="GroupMessageStatuses")
-_PhoneNumberChangeT = TypeVar("_PhoneNumberChangeT", bound="PhoneNumberChange")
-_IdentityChangeT = TypeVar("_IdentityChangeT", bound="IdentityChange")
-_TemplateStatusUpdateT = TypeVar("_TemplateStatusUpdateT", bound="TemplateStatusUpdate")
-_TemplateCategoryUpdateT = TypeVar(
-    "_TemplateCategoryUpdateT", bound="TemplateCategoryUpdate"
-)
-_TemplateQualityUpdateT = TypeVar(
-    "_TemplateQualityUpdateT", bound="TemplateQualityUpdate"
-)
-_TemplateComponentsUpdateT = TypeVar(
-    "_TemplateComponentsUpdateT", bound="TemplateComponentsUpdate"
-)
-_FlowCompletionT = TypeVar("_FlowCompletionT", bound="FlowCompletion")
-_CallConnectT = TypeVar("_CallConnectT", bound="CallConnect")
-_CallTerminateT = TypeVar("_CallTerminateT", bound="CallTerminate")
-_CallStatusT = TypeVar("_CallStatusT", bound="CallStatus")
-_CallPermissionUpdateT = TypeVar("_CallPermissionUpdateT", bound="CallPermissionUpdate")
-_UserMarketingPreferencesT = TypeVar(
-    "_UserMarketingPreferencesT", bound="UserMarketingPreferences"
-)
-_EditedMessageT = TypeVar("_EditedMessageT", bound="EditedMessage")
-_DeletedMessageT = TypeVar("_DeletedMessageT", bound="DeletedMessage")
-_OutgoingMessageT = TypeVar("_OutgoingMessageT", bound="OutgoingMessage")
-_OutgoingEditedMessageT = TypeVar(
-    "_OutgoingEditedMessageT", bound="OutgoingEditedMessage"
-)
-_OutgoingDeletedMessageT = TypeVar(
-    "_OutgoingDeletedMessageT", bound="OutgoingDeletedMessage"
-)
-_AccountUpdateT = TypeVar("_AccountUpdateT", bound="AccountUpdate")
-_FlowRequestT = TypeVar("_FlowRequestT", bound="FlowRequest")
-"""Bound to the actual update subtype, so the callback's update parameter can be narrower than the base update type."""
 
 
 class Handler(Generic[_UpdateType]):
@@ -982,7 +953,7 @@ class _CallbackWrapperDecorators(abc.ABC):
         action: FlowRequestActionType,
         screen: Screen | str | None = None,
         filters: Filter[FlowRequest] | None = None,
-    ) -> Callable[[_FlowRequestCallback], _FlowRequestCallback] | _FlowRequestCallback:
+    ) -> Callable[[_FlowCallbackT], _FlowCallbackT] | _FlowCallbackT:
         """
         Decorator to help you add more handlers to the same endpoint and split the logic into multiple functions.
 
@@ -997,7 +968,7 @@ class _CallbackWrapperDecorators(abc.ABC):
             The function itself.
         """
 
-        def decorator(callback: _FlowRequestCallback) -> _FlowRequestCallback:
+        def decorator(callback: _FlowCallbackT) -> _FlowCallbackT:
             self.add_handler(
                 callback=callback, action=action, screen=screen, filters=filters
             )
@@ -1011,22 +982,22 @@ class _CallbackWrapperDecorators(abc.ABC):
         filters: Filter[FlowRequest] | None = None,
         *,
         call_on_error: bool = False,
-    ) -> Callable[[_FlowRequestCallback], _FlowRequestCallback]: ...
+    ) -> Callable[[_FlowCallbackT], _FlowCallbackT]: ...
 
     @overload
     def on_init(
         self: _CallbackWrapperDecorators,
-        filters: _FlowRequestCallback,
+        filters: _FlowCallbackT,
         *,
         call_on_error: bool = False,
-    ) -> _FlowRequestCallback: ...
+    ) -> _FlowCallbackT: ...
 
     def on_init(
         self: _CallbackWrapperDecorators,
-        filters: Filter[FlowRequest] | _FlowRequestCallback | None = None,
+        filters: Filter[FlowRequest] | _FlowCallbackT | None = None,
         *,
         call_on_error: bool = False,
-    ) -> Callable[[_FlowRequestCallback], _FlowRequestCallback] | _FlowRequestCallback:
+    ) -> Callable[[_FlowCallbackT], _FlowCallbackT] | _FlowCallbackT:
         """
         Decorator to add a handler for the :class:`FlowRequestActionType.INIT` action.
 
@@ -1056,7 +1027,7 @@ class _CallbackWrapperDecorators(abc.ABC):
             The callback function.
         """
         if callable(filters):  # @handler.on_init
-            callback = cast("_FlowRequestCallback", filters)
+            callback = cast("_FlowCallbackT", filters)
             self.add_handler(
                 callback=callback,
                 action=FlowRequestActionType.INIT,
@@ -1064,7 +1035,7 @@ class _CallbackWrapperDecorators(abc.ABC):
             )
             return callback
 
-        def deco(callback: _FlowRequestCallback) -> _FlowRequestCallback:
+        def deco(callback: _FlowCallbackT) -> _FlowCallbackT:
             self.add_handler(
                 callback=callback,
                 action=FlowRequestActionType.INIT,
@@ -1081,24 +1052,24 @@ class _CallbackWrapperDecorators(abc.ABC):
         filters: Filter[FlowRequest] | None = None,
         *,
         call_on_error: bool = False,
-    ) -> Callable[[_FlowRequestCallback], _FlowRequestCallback]: ...
+    ) -> Callable[[_FlowCallbackT], _FlowCallbackT]: ...
 
     @overload
     def on_data_exchange(
         self: _CallbackWrapperDecorators,
-        screen: _FlowRequestCallback,
+        screen: _FlowCallbackT,
         filters: Filter[FlowRequest] | None = None,
         *,
         call_on_error: bool = False,
-    ) -> _FlowRequestCallback: ...
+    ) -> _FlowCallbackT: ...
 
     def on_data_exchange(
         self: _CallbackWrapperDecorators,
-        screen: Screen | str | _FlowRequestCallback | None = None,
+        screen: Screen | str | _FlowCallbackT | None = None,
         filters: Filter[FlowRequest] | None = None,
         *,
         call_on_error: bool = False,
-    ) -> Callable[[_FlowRequestCallback], _FlowRequestCallback] | _FlowRequestCallback:
+    ) -> Callable[[_FlowCallbackT], _FlowCallbackT] | _FlowCallbackT:
         """
         Decorator to add a handler for the :class:`FlowRequestActionType.DATA_EXCHANGE` action.
 
@@ -1127,7 +1098,7 @@ class _CallbackWrapperDecorators(abc.ABC):
             The callback function.
         """
         if callable(screen):  # @handler.on_data_exchange
-            callback = cast("_FlowRequestCallback", screen)
+            callback = cast("_FlowCallbackT", screen)
             self.add_handler(
                 callback=callback,
                 action=FlowRequestActionType.DATA_EXCHANGE,
@@ -1136,7 +1107,7 @@ class _CallbackWrapperDecorators(abc.ABC):
             )
             return callback
 
-        def deco(callback: _FlowRequestCallback) -> _FlowRequestCallback:
+        def deco(callback: _FlowCallbackT) -> _FlowCallbackT:
             self.add_handler(
                 callback=callback,
                 action=FlowRequestActionType.DATA_EXCHANGE,
@@ -1153,22 +1124,22 @@ class _CallbackWrapperDecorators(abc.ABC):
         *,
         screen: Screen | str | None = None,
         filters: Filter[FlowRequest] | None = None,
-    ) -> Callable[[_FlowRequestCallback], _FlowRequestCallback]: ...
+    ) -> Callable[[_FlowCallbackT], _FlowCallbackT]: ...
 
     @overload
     def on_back(
         self: _CallbackWrapperDecorators,
         *,
-        screen: _FlowRequestCallback,
+        screen: _FlowCallbackT,
         filters: Filter[FlowRequest] | None = None,
-    ) -> _FlowRequestCallback: ...
+    ) -> _FlowCallbackT: ...
 
     def on_back(
         self: _CallbackWrapperDecorators,
         *,
-        screen: Screen | str | _FlowRequestCallback | None = None,
+        screen: Screen | str | _FlowCallbackT | None = None,
         filters: Filter[FlowRequest] | None = None,
-    ) -> Callable[[_FlowRequestCallback], _FlowRequestCallback] | _FlowRequestCallback:
+    ) -> Callable[[_FlowCallbackT], _FlowCallbackT] | _FlowCallbackT:
         """
         Decorator to add a handler for the :class:`FlowRequestActionType.BACK` action.
 
@@ -1194,7 +1165,7 @@ class _CallbackWrapperDecorators(abc.ABC):
             The callback function.
         """
         if callable(screen):
-            callback = cast("_FlowRequestCallback", screen)
+            callback = cast("_FlowCallbackT", screen)
             self.add_handler(
                 callback=callback,
                 action=FlowRequestActionType.BACK,
@@ -1203,7 +1174,7 @@ class _CallbackWrapperDecorators(abc.ABC):
             )
             return callback
 
-        def deco(callback: _FlowRequestCallback) -> _FlowRequestCallback:
+        def deco(callback: _FlowCallbackT) -> _FlowCallbackT:
             self.add_handler(
                 callback=callback,
                 action=FlowRequestActionType.BACK,
@@ -1420,16 +1391,16 @@ class _HandlerDecorators:
         filters: Filter[RawUpdate] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _RawUpdateT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _RawUpdateT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, RawUpdate], Any]],
+        Callable[[_WhatsAppT, RawUpdate], Any],
     ]: ...
 
     @overload
     def on_raw_update(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _RawUpdateT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, RawUpdate], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _RawUpdateT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, RawUpdate], Any]: ...
 
     @overload
     def on_raw_update(
@@ -1488,16 +1459,16 @@ class _HandlerDecorators:
         filters: Filter[Message] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _MessageT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _MessageT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, Message], Any]],
+        Callable[[_WhatsAppT, Message], Any],
     ]: ...
 
     @overload
     def on_message(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _MessageT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, Message], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _MessageT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, Message], Any]: ...
 
     @overload
     def on_message(
@@ -1562,17 +1533,17 @@ class _HandlerDecorators:
         factory: type[CallbackData] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _CallbackButtonT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _CallbackButtonT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, CallbackButton], Any]],
+        Callable[[_WhatsAppT, CallbackButton], Any],
     ]: ...
 
     @overload
     def on_callback_button(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _CallbackButtonT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, CallbackButton], Any],
         factory: type[CallbackData] | None = None,
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _CallbackButtonT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, CallbackButton], Any]: ...
 
     @overload
     def on_callback_button(
@@ -1645,17 +1616,17 @@ class _HandlerDecorators:
         factory: type[CallbackData] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _CallbackSelectionT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _CallbackSelectionT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, CallbackSelection], Any]],
+        Callable[[_WhatsAppT, CallbackSelection], Any],
     ]: ...
 
     @overload
     def on_callback_selection(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _CallbackSelectionT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, CallbackSelection], Any],
         factory: type[CallbackData] | None = None,
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _CallbackSelectionT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, CallbackSelection], Any]: ...
 
     @overload
     def on_callback_selection(
@@ -1733,17 +1704,17 @@ class _HandlerDecorators:
         factory: type[CallbackData] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _MessageStatusT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _MessageStatusT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, MessageStatus], Any]],
+        Callable[[_WhatsAppT, MessageStatus], Any],
     ]: ...
 
     @overload
     def on_message_status(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _MessageStatusT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, MessageStatus], Any],
         factory: type[CallbackData] | None = None,
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _MessageStatusT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, MessageStatus], Any]: ...
 
     @overload
     def on_message_status(
@@ -1815,16 +1786,16 @@ class _HandlerDecorators:
         filters: Filter[GroupMessageStatuses] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _GroupMessageStatusesT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _GroupMessageStatusesT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, GroupMessageStatuses], Any]],
+        Callable[[_WhatsAppT, GroupMessageStatuses], Any],
     ]: ...
 
     @overload
     def on_group_message_statuses(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _GroupMessageStatusesT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, GroupMessageStatuses], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _GroupMessageStatusesT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, GroupMessageStatuses], Any]: ...
 
     @overload
     def on_group_message_statuses(
@@ -1892,16 +1863,16 @@ class _HandlerDecorators:
         filters: Filter[PhoneNumberChange] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _PhoneNumberChangeT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _PhoneNumberChangeT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, PhoneNumberChange], Any]],
+        Callable[[_WhatsAppT, PhoneNumberChange], Any],
     ]: ...
 
     @overload
     def on_phone_number_change(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _PhoneNumberChangeT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, PhoneNumberChange], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _PhoneNumberChangeT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, PhoneNumberChange], Any]: ...
 
     @overload
     def on_phone_number_change(
@@ -1965,16 +1936,16 @@ class _HandlerDecorators:
         filters: Filter[IdentityChange] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _IdentityChangeT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _IdentityChangeT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, IdentityChange], Any]],
+        Callable[[_WhatsAppT, IdentityChange], Any],
     ]: ...
 
     @overload
     def on_identity_change(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _IdentityChangeT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, IdentityChange], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _IdentityChangeT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, IdentityChange], Any]: ...
 
     @overload
     def on_identity_change(
@@ -2035,16 +2006,16 @@ class _HandlerDecorators:
         filters: Filter[TemplateStatusUpdate] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _TemplateStatusUpdateT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _TemplateStatusUpdateT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, TemplateStatusUpdate], Any]],
+        Callable[[_WhatsAppT, TemplateStatusUpdate], Any],
     ]: ...
 
     @overload
     def on_template_status_update(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _TemplateStatusUpdateT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, TemplateStatusUpdate], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _TemplateStatusUpdateT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, TemplateStatusUpdate], Any]: ...
 
     @overload
     def on_template_status_update(
@@ -2112,16 +2083,16 @@ class _HandlerDecorators:
         filters: Filter[TemplateCategoryUpdate] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _TemplateCategoryUpdateT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _TemplateCategoryUpdateT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, TemplateCategoryUpdate], Any]],
+        Callable[[_WhatsAppT, TemplateCategoryUpdate], Any],
     ]: ...
 
     @overload
     def on_template_category_update(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _TemplateCategoryUpdateT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, TemplateCategoryUpdate], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _TemplateCategoryUpdateT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, TemplateCategoryUpdate], Any]: ...
 
     @overload
     def on_template_category_update(
@@ -2193,16 +2164,16 @@ class _HandlerDecorators:
         filters: Filter[TemplateQualityUpdate] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _TemplateQualityUpdateT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _TemplateQualityUpdateT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, TemplateQualityUpdate], Any]],
+        Callable[[_WhatsAppT, TemplateQualityUpdate], Any],
     ]: ...
 
     @overload
     def on_template_quality_update(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _TemplateQualityUpdateT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, TemplateQualityUpdate], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _TemplateQualityUpdateT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, TemplateQualityUpdate], Any]: ...
 
     @overload
     def on_template_quality_update(
@@ -2270,18 +2241,16 @@ class _HandlerDecorators:
         filters: Filter[TemplateComponentsUpdate] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _TemplateComponentsUpdateT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _TemplateComponentsUpdateT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, TemplateComponentsUpdate], Any]],
+        Callable[[_WhatsAppT, TemplateComponentsUpdate], Any],
     ]: ...
 
     @overload
     def on_template_components_update(
         self: _WhatsAppT,
-        filters: Callable[
-            [_WhatsAppT, _TemplateComponentsUpdateT], Any | Awaitable[Any]
-        ],
+        filters: Callable[[_WhatsAppT, TemplateComponentsUpdate], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _TemplateComponentsUpdateT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, TemplateComponentsUpdate], Any]: ...
 
     @overload
     def on_template_components_update(
@@ -2351,16 +2320,16 @@ class _HandlerDecorators:
         filters: Filter[FlowCompletion] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _FlowCompletionT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _FlowCompletionT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, FlowCompletion], Any]],
+        Callable[[_WhatsAppT, FlowCompletion], Any],
     ]: ...
 
     @overload
     def on_flow_completion(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _FlowCompletionT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, FlowCompletion], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _FlowCompletionT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, FlowCompletion], Any]: ...
 
     @overload
     def on_flow_completion(
@@ -2423,16 +2392,16 @@ class _HandlerDecorators:
         filters: Filter[CallConnect] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _CallConnectT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _CallConnectT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, CallConnect], Any]],
+        Callable[[_WhatsAppT, CallConnect], Any],
     ]: ...
 
     @overload
     def on_call_connect(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _CallConnectT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, CallConnect], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _CallConnectT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, CallConnect], Any]: ...
 
     @overload
     def on_call_connect(
@@ -2491,16 +2460,16 @@ class _HandlerDecorators:
         filters: Filter[CallTerminate] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _CallTerminateT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _CallTerminateT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, CallTerminate], Any]],
+        Callable[[_WhatsAppT, CallTerminate], Any],
     ]: ...
 
     @overload
     def on_call_terminate(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _CallTerminateT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, CallTerminate], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _CallTerminateT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, CallTerminate], Any]: ...
 
     @overload
     def on_call_terminate(
@@ -2564,17 +2533,17 @@ class _HandlerDecorators:
         factory: type[CallbackData] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _CallStatusT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _CallStatusT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, CallStatus], Any]],
+        Callable[[_WhatsAppT, CallStatus], Any],
     ]: ...
 
     @overload
     def on_call_status(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _CallStatusT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, CallStatus], Any],
         factory: type[CallbackData] | None = None,
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _CallStatusT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, CallStatus], Any]: ...
 
     @overload
     def on_call_status(
@@ -2640,16 +2609,16 @@ class _HandlerDecorators:
         filters: Filter[CallPermissionUpdate] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _CallPermissionUpdateT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _CallPermissionUpdateT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, CallPermissionUpdate], Any]],
+        Callable[[_WhatsAppT, CallPermissionUpdate], Any],
     ]: ...
 
     @overload
     def on_call_permission_update(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _CallPermissionUpdateT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, CallPermissionUpdate], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _CallPermissionUpdateT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, CallPermissionUpdate], Any]: ...
 
     @overload
     def on_call_permission_update(
@@ -2719,18 +2688,16 @@ class _HandlerDecorators:
         filters: Filter[UserMarketingPreferences] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _UserMarketingPreferencesT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _UserMarketingPreferencesT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, UserMarketingPreferences], Any]],
+        Callable[[_WhatsAppT, UserMarketingPreferences], Any],
     ]: ...
 
     @overload
     def on_user_marketing_preferences(
         self: _WhatsAppT,
-        filters: Callable[
-            [_WhatsAppT, _UserMarketingPreferencesT], Any | Awaitable[Any]
-        ],
+        filters: Callable[[_WhatsAppT, UserMarketingPreferences], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _UserMarketingPreferencesT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, UserMarketingPreferences], Any]: ...
 
     @overload
     def on_user_marketing_preferences(
@@ -2804,16 +2771,16 @@ class _HandlerDecorators:
         filters: Filter[EditedMessage] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _EditedMessageT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _EditedMessageT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, EditedMessage], Any]],
+        Callable[[_WhatsAppT, EditedMessage], Any],
     ]: ...
 
     @overload
     def on_edited_message(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _EditedMessageT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, EditedMessage], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _EditedMessageT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, EditedMessage], Any]: ...
 
     @overload
     def on_edited_message(
@@ -2878,16 +2845,16 @@ class _HandlerDecorators:
         filters: Filter[DeletedMessage] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _DeletedMessageT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _DeletedMessageT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, DeletedMessage], Any]],
+        Callable[[_WhatsAppT, DeletedMessage], Any],
     ]: ...
 
     @overload
     def on_deleted_message(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _DeletedMessageT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, DeletedMessage], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _DeletedMessageT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, DeletedMessage], Any]: ...
 
     @overload
     def on_deleted_message(
@@ -2950,16 +2917,16 @@ class _HandlerDecorators:
         filters: Filter[OutgoingMessage] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _OutgoingMessageT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _OutgoingMessageT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, OutgoingMessage], Any]],
+        Callable[[_WhatsAppT, OutgoingMessage], Any],
     ]: ...
 
     @overload
     def on_outgoing_message(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _OutgoingMessageT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, OutgoingMessage], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _OutgoingMessageT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, OutgoingMessage], Any]: ...
 
     @overload
     def on_outgoing_message(
@@ -3027,16 +2994,16 @@ class _HandlerDecorators:
         filters: Filter[OutgoingEditedMessage] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _OutgoingEditedMessageT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _OutgoingEditedMessageT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, OutgoingEditedMessage], Any]],
+        Callable[[_WhatsAppT, OutgoingEditedMessage], Any],
     ]: ...
 
     @overload
     def on_outgoing_edited_message(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _OutgoingEditedMessageT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, OutgoingEditedMessage], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _OutgoingEditedMessageT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, OutgoingEditedMessage], Any]: ...
 
     @overload
     def on_outgoing_edited_message(
@@ -3104,16 +3071,16 @@ class _HandlerDecorators:
         filters: Filter[OutgoingDeletedMessage] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _OutgoingDeletedMessageT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _OutgoingDeletedMessageT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, OutgoingDeletedMessage], Any]],
+        Callable[[_WhatsAppT, OutgoingDeletedMessage], Any],
     ]: ...
 
     @overload
     def on_outgoing_deleted_message(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _OutgoingDeletedMessageT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, OutgoingDeletedMessage], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _OutgoingDeletedMessageT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, OutgoingDeletedMessage], Any]: ...
 
     @overload
     def on_outgoing_deleted_message(
@@ -3185,16 +3152,16 @@ class _HandlerDecorators:
         filters: Filter[AccountUpdate] | None = None,
         priority: int = 0,
     ) -> Callable[
-        [Callable[[_WhatsAppT, _AccountUpdateT], Any | Awaitable[Any]]],
-        Callable[[_WhatsAppT, _AccountUpdateT], Any | Awaitable[Any]],
+        [Callable[[_WhatsAppT, AccountUpdate], Any]],
+        Callable[[_WhatsAppT, AccountUpdate], Any],
     ]: ...
 
     @overload
     def on_account_update(
         self: _WhatsAppT,
-        filters: Callable[[_WhatsAppT, _AccountUpdateT], Any | Awaitable[Any]],
+        filters: Callable[[_WhatsAppT, AccountUpdate], Any],
         priority: int = 0,
-    ) -> Callable[[_WhatsAppT, _AccountUpdateT], Any | Awaitable[Any]]: ...
+    ) -> Callable[[_WhatsAppT, AccountUpdate], Any]: ...
 
     @overload
     def on_account_update(
@@ -3263,7 +3230,7 @@ class _HandlerDecorators:
     ) -> Callable[
         [
             Callable[
-                [_WhatsAppT, _FlowRequestT],
+                [_WhatsAppT, FlowRequest],
                 FlowResponse | dict | None | Awaitable[FlowResponse | dict | None],
             ]
         ],

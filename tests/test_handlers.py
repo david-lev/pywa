@@ -247,3 +247,28 @@ def test_shared_data():
     )
 
     assert msg.shared_data["key"] == "value"
+
+
+def test_async_handler_decorator_overloads_are_up_to_date():
+    """`pywa_async/_handler_decorators.py` is generated from the overloads in `pywa/handlers.py`."""
+    import importlib.util
+    import pathlib
+    import subprocess
+    import sys
+
+    if importlib.util.find_spec("ruff") is None:
+        pytest.skip("ruff is needed to format the generated file")
+    script = (
+        pathlib.Path(__file__).parent.parent
+        / "scripts"
+        / "gen_async_handler_decorators.py"
+    )
+    result = subprocess.run(
+        [sys.executable, str(script), "--check"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, (
+        "run `uv run python scripts/gen_async_handler_decorators.py`"
+    )

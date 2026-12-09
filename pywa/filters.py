@@ -137,6 +137,7 @@ if TYPE_CHECKING:
 _T_contra = TypeVar("_T_contra", contravariant=True)
 _T = TypeVar("_T")
 _V = TypeVar("_V")
+_WhatsAppT = TypeVar("_WhatsAppT", bound="WhatsApp")  # sync or async client
 
 
 class Filter(Generic[_T_contra]):
@@ -229,7 +230,7 @@ class NotFilter(Filter[_T_contra]):
 
 @overload
 def new(
-    func: Callable[[WhatsApp, _V], bool | Awaitable[bool]],
+    func: Callable[[_WhatsAppT, _V], bool | Awaitable[bool]],
     name: str | None = None,
 ) -> Filter[_V]: ...
 
@@ -238,7 +239,7 @@ def new(
 def new(
     func: str | None = None,
     name: str | None = None,
-) -> Callable[[Callable[[WhatsApp, _V], bool | Awaitable[bool]]], Filter[_V]]: ...
+) -> Callable[[Callable[[_WhatsAppT, _V], bool | Awaitable[bool]]], Filter[_V]]: ...
 
 
 def new(

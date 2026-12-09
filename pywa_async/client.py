@@ -12,6 +12,7 @@ import pathlib
 from collections.abc import AsyncGenerator, AsyncIterator, Iterable, Iterator, Sequence
 from types import ModuleType
 from typing import (
+    TYPE_CHECKING,
     Any,
     BinaryIO,
     ClassVar,
@@ -190,8 +191,18 @@ from .types.templates import (
 from .types.user import User
 from .utils import FastAPI, Flask, UserIdentifier
 
+if TYPE_CHECKING:
+    # Type checkers see the overloads typed with the async update classes (generated from the sync
+    # ones by `scripts/gen_async_handler_decorators.py`); at runtime the sync decorators are
+    # inherited, so nothing extra is imported.
+    from ._handler_decorators import _AsyncHandlerDecorators
+else:
 
-class WhatsApp(Server, _AsyncListeners, _WhatsApp):
+    class _AsyncHandlerDecorators:
+        pass
+
+
+class WhatsApp(_AsyncHandlerDecorators, Server, _AsyncListeners, _WhatsApp):
     _api_cls = GraphAPIAsync
     _flow_req_cls = FlowRequest
     _usr_cls = User
