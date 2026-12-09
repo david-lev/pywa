@@ -8,7 +8,7 @@ module-root = ""
 
 [project]
 name = "pywa"
-version = "4.5.0"
+version = "4.6.0"
 description = "🚀 Build WhatsApp Bots in Python • Fast, Effortless, Powerful"
 readme = "README.md"
 license = "MIT"
@@ -67,7 +67,7 @@ dependencies = [
 server = [
     "starlette>=0.32.0",
     "uvicorn[standard]>=0.25.0",
-    "pywa-cloud-cli>=0.1.1",
+    "pywa-cloud-cli>=0.1.2",
 ]
 flask = ["flask[async]"]
 fastapi = ["fastapi[standard]"]
@@ -87,7 +87,7 @@ dev = [
     "fastapi>=0.115,<1.0",
     "flask[async]",
     "ngrok~=1.0",
-    "pywa-cloud-cli>=0.1.1",
+    "pywa-cloud-cli>=0.1.2",
     "uvicorn[standard]>=0.25.0",
     "tomli>=2.0; python_version<'3.11'",
 ]

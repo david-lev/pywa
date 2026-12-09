@@ -1582,7 +1582,7 @@ wheels = [
 
 [[package]]
 name = "pywa"
-version = "4.5.0"
+version = "4.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -1635,7 +1635,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard"], marker = "extra == 'fastapi'" },
     { name = "flask", extras = ["async"], marker = "extra == 'flask'" },
     { name = "httpx", specifier = ">=0.27,<1.0" },
-    { name = "pywa-cloud-cli", marker = "extra == 'server'", specifier = ">=0.1.1" },
+    { name = "pywa-cloud-cli", marker = "extra == 'server'", specifier = ">=0.1.2" },
     { name = "starlette", marker = "extra == 'server'", specifier = ">=0.32.0" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'server'", specifier = ">=0.25.0" },
 ]
@@ -1653,7 +1653,7 @@ dev = [
     { name = "pytest-cov", specifier = "~=7.0" },
     { name = "pytest-mock", specifier = "~=3.15" },
     { name = "python-dotenv", specifier = "~=1.0" },
-    { name = "pywa-cloud-cli", specifier = ">=0.1.1" },
+    { name = "pywa-cloud-cli", specifier = ">=0.1.2" },
     { name = "ruff", specifier = "~=0.16" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0" },
     { name = "ty", specifier = ">=0.0.65" },
@@ -1666,7 +1666,7 @@ docs = [
 
 [[package]]
 name = "pywa-cloud-cli"
-version = "0.1.1"
+version = "0.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -1675,9 +1675,9 @@ dependencies = [
     { name = "websockets", version = "16.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "websockets", version = "17.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5f/4b/6b52d99a826934581072c5fb93c8c72fb0123384c447de11f9116ebf0a88/pywa_cloud_cli-0.1.1.tar.gz", hash = "sha256:6fe6994cd09143fdd804315145aa4c77492e29f29321293d77e7134cb5f620ad", size = 41145, upload-time = "2026-11-30T14:21:38.77Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e4/89/e159baedac39f0d24cab5e3ae8d8fe258f7b2ce9c74a3d2b7b8a52e88913/pywa_cloud_cli-0.1.2.tar.gz", hash = "sha256:ee78df9f966f0925cc129a77ca71ef4c2335f4b62ab201e91d16aad0bbe32d0f", size = 41174, upload-time = "2026-12-09T00:18:37.498Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f0/19/8f96cb859427e45e77aef1028de6825793b768ee855aff08b8b36a0138bc/pywa_cloud_cli-0.1.1-py3-none-any.whl", hash = "sha256:b65082c31bd97144c87052d8bd288e186be3ac6519ab4207f99845754b771166", size = 43391, upload-time = "2026-11-30T14:21:37.968Z" },
+    { url = "https://files.pythonhosted.org/packages/da/eb/3246787bfee50d8a19dd9831c59947932692abda6ffad4568324d3bc24eb/pywa_cloud_cli-0.1.2-py3-none-any.whl", hash = "sha256:b040292692406c6c6097afaa442c563f632f3e6e110559e7174627fed779e630", size = 43413, upload-time = "2026-12-09T00:18:36.58Z" },
 ]
 
 [[package]]
