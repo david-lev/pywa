@@ -1,0 +1,14 @@
+{
+"/": {
+"echo-bot-5-lines-of-code": "1-your-first-bot",
+"installation": "quick-start",
+"conversational-flows-listeners": "conversations-with-listeners",
+"full-async-support": "async",
+"account-resource-management": "a-quick-tour",
+"partners-tech-providers": "a-quick-tour"
+},
+"/content/examples/": {
+"full-example-bots": "starters",
+"code-recipes": "code-snippets"
+}
+}

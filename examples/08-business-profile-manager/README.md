@@ -4,16 +4,21 @@
 > for pywa's example gallery. It's meant as a learning reference, not vetted
 > production code — please read through it before running it.
 
-**Feature focus:** the [`WhatsApp` client](https://pywa.readthedocs.io/en/latest/content/client/overview.html)'s
+**Feature focus:** the [`WhatsApp` client](https://pywa.readthedocs.io/en/latest/content/client/)'s
 business-management API — reading/updating your business profile and commerce settings, and
 checking phone number health, all from chat commands. No separate admin dashboard required.
 
 ## What it demonstrates
 
-- `wa.get_business_profile()` / `wa.update_business_profile(about=..., description=...)`
-- `wa.get_commerce_settings()` / `wa.update_commerce_settings(is_cart_enabled=..., is_catalog_visible=...)`
-- `wa.get_business_phone_number()` for quality rating / messaging limit tier / status
-- Gating access with a custom `is_admin` filter built from `filters.from_users(...)`
+- `wa.get_business_profile()` / `wa.update_business_profile(...)`, driven by a **table of editable fields**
+  with the real length limits and validators
+- **Confirm before publishing**: `/set` previews the change and waits for ✅ / ❌ with
+  `sent.wait_for_click(..., ignore_updates=False)`, so other commands keep working while it waits
+- `wa.get_commerce_settings()` / `wa.update_commerce_settings(...)` and `wa.get_business_phone_number()`
+- Access control with an `is_admin` filter built from `filters.from_users(...)` — and it **fails closed**
+  when `ADMIN_NUMBERS` is empty
+- An audit trail (`/audit`) and `errors.WhatsAppError` handling around every API call
+- **Proactive alerts**: `@wa.on_account_update(...)` pushes policy violations, restrictions and bans to every admin
 
 ## Prerequisites
 
@@ -24,8 +29,7 @@ checking phone number health, all from chat commands. No separate admin dashboar
 
 ```bash
 cd examples/08-business-profile-manager
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+uv sync && source .venv/bin/activate
 cp .env.example .env
 # edit .env — set ADMIN_NUMBERS to your own WhatsApp ID!
 ```
@@ -41,10 +45,11 @@ pywa dev
 From an `ADMIN_NUMBERS` number, send `/help` to see the command list, then try:
 
 - `/profile` — view the current business profile
-- `/set_about We build great coffee ☕` — update the "about" text
-- `/commerce` — view catalog/cart settings
-- `/cart on` / `/catalog off` — toggle commerce settings
-- `/number_info` — check your phone number's quality rating and messaging limit tier
+- `/set about We build great coffee ☕` — see a preview, then tap ✅ Publish (or ❌ Cancel)
+- `/set email nope` / a too-long `/set about …` — rejected with the reason, nothing is sent to WhatsApp
+- `/audit` — what was changed through this console
+- `/commerce`, `/cart on`, `/catalog off` — commerce settings
+- `/number_info` — phone number status and quality rating
 
 From any other number, every command is met with "not authorized".
 

@@ -4,10 +4,16 @@ Loan Application Flow Bot
 Feature focus: WhatsApp Flows (`pywa.types.flows`) — a rich, multi-screen form collected entirely
 inside WhatsApp, with the server validating each step and computing a result before submission.
 
+Why the *dynamic* (endpoint) kind of Flow: the server sits in the middle of every screen change. Here it
+rejects bad input with an inline error, applies a business rule (income-based limit), and computes a
+real amortized quote that is shown on the review screen — none of which a static Flow can do.
+
 Run `setup_flow.py` once before starting this bot (see README.md).
 """
 
+import dataclasses
 import os
+import re
 
 import dotenv
 from flow_json import loan_details_screen, personal_info_screen, review_screen
@@ -21,33 +27,64 @@ from pywa_async.types import (
     FlowResponse,
     FlowStatus,
 )
-from pywa_async.utils import start_ngrok_tunnel
 
 dotenv.load_dotenv()
 
-callback_url = os.getenv("CALLBACK_URL")
-if not callback_url:
-    callback_url = start_ngrok_tunnel(auth_token=os.environ["NGROK_AUTH_TOKEN"])
-
-with open(os.environ["BUSINESS_PRIVATE_KEY_PATH"], encoding="utf-8") as f:
-    business_private_key = f.read()
-
 wa = WhatsApp(
-    phone_id=os.environ["WHATSAPP_PHONE_ID"],
-    token=os.environ["WHATSAPP_TOKEN"],
-    app_id=os.environ["WHATSAPP_APP_ID"],
-    app_secret=os.environ["WHATSAPP_APP_SECRET"],
-    waba_id=os.environ["WHATSAPP_BUSINESS_ACCOUNT_ID"],
-    callback_url=callback_url,
-    verify_token=os.environ.get("WHATSAPP_VERIFY_TOKEN", "xyzxyz"),
-    business_private_key=business_private_key,
-    business_private_key_password=os.getenv("BUSINESS_PRIVATE_KEY_PASSWORD"),
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_id=os.environ.get("PYWA_APP_ID"),
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    waba_id=os.environ["PYWA_WABA_ID"],
+    # The contents of private.pem (the PEM text itself, not a path).
+    business_private_key=os.environ["PYWA_BUSINESS_PRIVATE_KEY"],
+    business_private_key_password=os.getenv("PYWA_BUSINESS_PRIVATE_KEY_PASSWORD"),
 )
 
 LOAN_FLOW_ID = os.environ["LOAN_FLOW_ID"]
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
-# flow_token -> partial application data collected across screens. Swap for a real DB in production.
-APPLICATIONS: dict[str, dict] = {}
+# Business rules — replace with your real underwriting.
+MAX_AMOUNT = 100_000
+MAX_AMOUNT_UNEMPLOYED = 5_000
+APR_BY_PURPOSE = {
+    "home": 5.5,
+    "car": 6.5,
+    "education": 5.0,
+    "business": 8.5,
+    "other": 11.0,
+}
+
+
+@dataclasses.dataclass
+class Application:
+    """What we've collected so far for one flow session, keyed by `flow_token`."""
+
+    full_name: str = ""
+    email: str = ""
+    employment_status: str = ""
+    amount: float = 0.0
+    purpose: str = ""
+    term_months: int = 0
+
+    @property
+    def apr(self) -> float:
+        return APR_BY_PURPOSE.get(self.purpose, 11.0)
+
+    @property
+    def monthly_payment(self) -> float:
+        """Standard amortization: P * r / (1 - (1 + r)^-n), with r the monthly rate."""
+        r = self.apr / 100 / 12
+        return (
+            self.amount / self.term_months
+            if not r
+            else self.amount * r / (1 - (1 + r) ** -self.term_months)
+        )
+
+
+APPLICATIONS: dict[
+    str, Application
+] = {}  # flow_token -> application. Swap for a real DB.
 
 
 @wa.on_message(filters.command("apply", ignore_case=True))
@@ -74,54 +111,78 @@ def handle_loan_flow(_: WhatsApp, req: FlowRequest) -> FlowResponse:
 
 @handle_loan_flow.on_init
 def on_init(_: WhatsApp, req: FlowRequest) -> FlowResponse:
-    APPLICATIONS[req.flow_token] = {}
+    APPLICATIONS[req.flow_token] = Application()
     return req.respond(screen=personal_info_screen)
 
 
 @handle_loan_flow.on_data_exchange(screen=personal_info_screen)
 def on_personal_info(_: WhatsApp, req: FlowRequest) -> FlowResponse:
-    if "@" not in req.data["email"]:
+    data = req.data or {}
+    full_name, email = (
+        str(data.get("full_name", "")).strip(),
+        str(data.get("email", "")).strip(),
+    )
+    if len(full_name.split()) < 2:
+        return req.respond(
+            screen=personal_info_screen,
+            error_message="Please enter your first and last name.",
+        )
+    if not EMAIL_RE.fullmatch(email):
         return req.respond(
             screen=personal_info_screen,
             error_message="Please enter a valid email address.",
         )
-    APPLICATIONS.setdefault(req.flow_token, {}).update(req.data)
+    app = APPLICATIONS.setdefault(req.flow_token, Application())
+    app.full_name, app.email = full_name, email
+    app.employment_status = str(data.get("employment_status", ""))
     return req.respond(screen=loan_details_screen)
 
 
 @handle_loan_flow.on_data_exchange(screen=loan_details_screen)
 def on_loan_details(_: WhatsApp, req: FlowRequest) -> FlowResponse:
+    data = req.data or {}
     try:
-        amount = float(req.data["loan_amount"])
-    except ValueError:
+        amount = float(data["loan_amount"])
+        term = int(data["term_months"])
+    except (KeyError, ValueError):
         return req.respond(
-            screen=loan_details_screen, error_message="Enter a valid loan amount."
+            screen=loan_details_screen, error_message="Enter a valid amount and term."
         )
-    if not (0 < amount <= 100_000):
+    app = APPLICATIONS.setdefault(req.flow_token, Application())
+    limit = (
+        MAX_AMOUNT_UNEMPLOYED if app.employment_status == "unemployed" else MAX_AMOUNT
+    )
+    if not 0 < amount <= limit:
+        # The error is shown inline on the same screen; the user fixes it without leaving the Flow.
         return req.respond(
             screen=loan_details_screen,
-            error_message="Loan amount must be between $1 and $100,000.",
+            error_message=f"Loan amount must be between $1 and ${limit:,} for your employment status.",
         )
-
-    application = APPLICATIONS.setdefault(req.flow_token, {})
-    application.update(req.data)
-    # Naive 24-month, interest-free estimate — replace with your real underwriting logic.
-    monthly_payment = round(amount / 24, 2)
+    app.amount, app.purpose, app.term_months = (
+        amount,
+        str(data.get("loan_purpose", "other")),
+        term,
+    )
     summary = (
-        f"Applicant: {application.get('full_name', '')}\n"
-        f"Loan amount: ${amount:,.2f}\n"
-        f"Purpose: {application.get('loan_purpose', '')}\n"
-        f"Estimated monthly payment (24 mo): ${monthly_payment:,.2f}"
+        f"Applicant: {app.full_name}\n"
+        f"Loan amount: ${app.amount:,.2f}\n"
+        f"Purpose: {app.purpose}\n"
+        f"Term: {app.term_months} months\n"
+        f"APR: {app.apr}%\n"
+        f"Estimated monthly payment: ${app.monthly_payment:,.2f}"
     )
     return req.respond(screen=review_screen, data={"summary": summary})
 
 
 @wa.on_flow_completion
 async def on_flow_completion(_: WhatsApp, flow: FlowCompletion):
-    application = APPLICATIONS.pop(flow.token, {})
+    app = APPLICATIONS.pop(flow.token or "", None)
+    name = app.full_name.split()[0] if app and app.full_name else "there"
+    # `flow.response` is the final payload the Flow sent on completion (here: the review summary).
+    wa.logger.info("application submitted: %s", flow.response)
     await flow.reply(
-        f"🎉 Thanks {application.get('full_name', 'there')}! Your loan application has been "
-        "submitted and a loan officer will follow up within 1-2 business days."
+        f"🎉 Thanks {name}! Your loan application has been submitted and a loan officer will "
+        "follow up within 1-2 business days."
     )
 
 

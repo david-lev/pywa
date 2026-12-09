@@ -4,18 +4,22 @@
 > for pywa's example gallery. It's meant as a learning reference, not vetted
 > production code — please read through it before running it.
 
-**Feature focus:** the [WhatsApp Groups API](https://pywa.readthedocs.io/en/latest/content/groups/overview.html)
+**Feature focus:** the [WhatsApp Groups API](https://pywa.readthedocs.io/en/latest/content/groups/)
 (`pywa.types.groups`) — creating and managing WhatsApp groups, generating invite links, and
 approving/rejecting join requests, all via chat commands.
 
 ## What it demonstrates
 
-- `wa.create_group(subject=..., join_approval_mode=...)`
-- `wa.get_groups()` / `wa.get_group(group_id)`
-- `group.get_invite_link()` — an object shortcut instead of the equivalent client method
-- `wa.get_group_join_requests(group_id)`, and approving/rejecting a specific request with
-  `req.approve()` / `req.reject()` shortcuts triggered from callback buttons
-- `wa.remove_group_participants(...)` and `wa.delete_group(...)`
+- `wa.create_group(subject=..., join_approval_mode=GroupJoinApprovalMode.APPROVAL_REQUIRED)`,
+  `wa.get_groups()` / `wa.get_group(group_id)`, `group.get_invite_link()`
+- **Stateless join-request buttons**: typed `CallbackData` carries `(group_id, request_id)`, and the
+  handler calls `wa.approve_group_join_requests(...)` — no in-memory cache to lose on restart
+- **Bulk actions** with `GroupJoinRequestsResult.approve_all()` / `reject_all()`
+- **Confirmation** before `wa.remove_group_participants(...)` / `wa.delete_group(...)`
+- **Two audiences**: admin commands only in a private chat (`filters.private & is_admin`), while any
+  member can use `/rules` inside a group (`filters.group`), or `/rules_dm` for a private reply
+  (`msg.reply(..., private=True)`)
+- Access control that fails closed: an empty `ADMIN_NUMBERS` means nobody is an admin
 
 ## Prerequisites
 
@@ -26,8 +30,7 @@ approving/rejecting join requests, all via chat commands.
 
 ```bash
 cd examples/10-community-group-manager
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+uv sync && source .venv/bin/activate
 cp .env.example .env
 # edit .env — set ADMIN_NUMBERS to your own WhatsApp ID!
 ```
@@ -40,20 +43,21 @@ pywa dev
 
 ## Try it
 
-From an `ADMIN_NUMBERS` number, send `/help`, then:
+From an `ADMIN_NUMBERS` number, in a private chat with the bot, send `/help`, then:
 
 1. `/create_group Book Club` → creates a new group (creation is asynchronous on WhatsApp's side).
 2. `/groups` → lists your groups and their IDs.
 3. `/invite <group_id>` → get an invite link to share with people you want to join.
-4. Once someone requests to join, `/requests <group_id>` shows each pending request with
-   "Approve"/"Reject" buttons.
-5. `/remove <group_id> <participant_wa_id>` / `/delete_group <group_id>` for cleanup.
+4. Once people request to join, `/requests <group_id>` shows each pending request with
+   "Approve"/"Reject" buttons, plus "Approve all"/"Reject all" when there are several.
+5. `/remove <group_id> <participant_id>` / `/delete_group <group_id>` ask for confirmation first.
+
+Inside a group the bot is in, anyone can send `/rules` (or `/rules_dm`).
 
 ## Notes
 
-`PENDING_REQUESTS` is an in-memory cache mapping a join request ID to its `GroupJoinRequest`
-object, purely so the callback buttons can call `.approve()`/`.reject()` directly without
-re-fetching — swap it for a real store (or re-fetch by ID) in production.
+The bot keeps no state of its own: every button carries what it needs, so restarting never breaks an
+open request list. Set `GROUP_RULES` to change the text `/rules` sends.
 
 ## Async / sync
 

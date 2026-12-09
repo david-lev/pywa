@@ -135,7 +135,9 @@ if TYPE_CHECKING:
     from pywa.client import WhatsApp
 
 _T_contra = TypeVar("_T_contra", contravariant=True)
+_T = TypeVar("_T")
 _V = TypeVar("_V")
+_WhatsAppT = TypeVar("_WhatsAppT", bound="WhatsApp")  # sync or async client
 
 
 class Filter(Generic[_T_contra]):
@@ -150,16 +152,16 @@ class Filter(Generic[_T_contra]):
     def has_async(self) -> bool:
         raise NotImplementedError
 
-    def __and__(self, other: Filter[_T_contra]) -> Filter[_T_contra]:
+    def __and__(self: Filter[_T], other: Filter[_T]) -> Filter[_T]:
         return AndFilter(self, other)
 
-    def __rand__(self, other: Filter[_T_contra]) -> Filter[_T_contra]:
+    def __rand__(self: Filter[_T], other: Filter[_T]) -> Filter[_T]:
         return AndFilter(other, self)
 
-    def __or__(self, other: Filter[_T_contra]) -> Filter[_T_contra]:
+    def __or__(self: Filter[_T], other: Filter[_T]) -> Filter[_T]:
         return OrFilter(self, other)
 
-    def __ror__(self, other: Filter[_T_contra]) -> Filter[_T_contra]:
+    def __ror__(self: Filter[_T], other: Filter[_T]) -> Filter[_T]:
         return OrFilter(other, self)
 
     def __invert__(self) -> Filter[_T_contra]:
@@ -228,7 +230,7 @@ class NotFilter(Filter[_T_contra]):
 
 @overload
 def new(
-    func: Callable[[WhatsApp, _V], bool | Awaitable[bool]],
+    func: Callable[[_WhatsAppT, _V], bool | Awaitable[bool]],
     name: str | None = None,
 ) -> Filter[_V]: ...
 
@@ -237,7 +239,7 @@ def new(
 def new(
     func: str | None = None,
     name: str | None = None,
-) -> Callable[[Callable[[WhatsApp, _V], bool | Awaitable[bool]]], Filter[_V]]: ...
+) -> Callable[[Callable[[_WhatsAppT, _V], bool | Awaitable[bool]]], Filter[_V]]: ...
 
 
 def new(

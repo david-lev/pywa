@@ -1,0 +1,14 @@
+[project]
+name = "appointment-booking"
+version = "0.1.0"
+description = "Appointment booking inside WhatsApp: a dynamic Flow with real availability, race-free slots in SQLite, template reminders and cancellation."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server,fastapi,cryptography]",
+    "python-dotenv",
+    "tzdata",  # Windows has no time zone database
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["pytest"]

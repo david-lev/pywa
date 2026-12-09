@@ -1,11 +1,11 @@
 [//]: # (Logo design by @nyatitilkesh https://github.com/nyatitilkesh | Telegram: @nyatitilkesh)
 <p align="center">
   <a href="https://github.com/david-lev/pywa">
-    <img src="https://pywa.readthedocs.io/en/latest/_static/pywa-logo.png" width="180" height="180" alt="PyWa Logo"/>
+    <img src="https://pywa.readthedocs.io/en/latest/_static/pywa-logo.png" width="180" height="180" alt="Pywa Logo"/>
   </a>
 </p>
 
-<h1 align="center">PyWa</h1>
+<h1 align="center">Pywa</h1>
 
 <p align="center">
   <strong>The Python framework for building WhatsApp bots.</strong><br>
@@ -17,10 +17,8 @@
   <a href="https://pepy.tech/project/pywa"><img src="https://static.pepy.tech/badge/pywa" alt="Downloads"/></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3776ab?color=%2334D058" alt="Python Versions"/></a>
   <a href="https://github.com/david-lev/pywa/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/david-lev/pywa/tests.yml?label=tests" alt="Tests"/></a>
-  <a href="https://results.pre-commit.ci/latest/github/david-lev/pywa/master"><img src="https://results.pre-commit.ci/badge/github/david-lev/pywa/master.svg" alt="pre-commit.ci status"/></a>
   <a href="https://pywa.readthedocs.io"><img src="https://readthedocs.org/projects/pywa/badge/?version=latest&" alt="Docs"/></a>
   <a href="https://github.com/david-lev/pywa/blob/master/LICENSE"><img src="https://img.shields.io/github/license/david-lev/pywa?color=%2334D058" alt="License"/></a>
-  <a href="https://www.codefactor.io/repository/github/david-lev/pywa/overview/master"><img src="https://www.codefactor.io/repository/github/david-lev/pywa/badge/master" alt="Code Quality"/></a>
   <a href="https://t.me/py_wa"><img src="https://badges.aleen42.com/src/telegram.svg"  alt="Updates"/></a></p>
 
 <p align="center">
@@ -29,83 +27,79 @@
   </a>
 </p>
 
-**PyWa** is a comprehensive, fully-typed Python framework for
+**Pywa** is a comprehensive, fully-typed Python framework for
 the [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api).
 It handles everything — sending messages, receiving webhooks, building interactive flows, managing templates,
 handling calls — so you can focus on building your bot, not wrestling with the API.
 
 ```bash
-pip install -U "pywa[server]"
+pip install -U "pywa[server]"    # Python 3.10+, includes the webhook server and the CLI
 ```
+
+<p align="center">
+  <a href="https://pywa.readthedocs.io">Docs</a> ·
+  <a href="https://pywa.readthedocs.io/en/latest/content/getting-started/">Get started</a> ·
+  <a href="https://github.com/david-lev/pywa/tree/master/examples">Examples</a> ·
+  <a href="https://t.me/pywachat">Community</a>
+</p>
+
+<details>
+<summary>Other install options, and using a coding agent</summary>
+
+<br>
+
+```bash
+pip install -U pywa                      # core only: send messages, no webhook server
+pip install -U "pywa[cryptography]"      # adds Flow encryption
+pip install -U "pywa[server,cryptography]"
+```
+
+<p>Building with a coding agent? Give it the pywa skill (Claude Code: <code>/plugin marketplace add david-lev/pywa</code>, then <code>/plugin install pywa@pywa</code>; other agents: copy <a href="https://github.com/david-lev/pywa/tree/master/plugins/pywa/skills/pywa"><code>plugins/pywa/skills/pywa</code></a> into their skills folder). <code>pywa new</code> also writes an <code>AGENTS.md</code> into every new project.</p>
+
+</details>
 
 ---
 
-## ✨ Why PyWa?
+## Why Pywa?
 
-<table>
-  <tr>
-    <td>💬 <strong>Rich Messaging</strong></td>
-    <td>Text, images, videos, documents, audio, stickers, locations, contacts, buttons, lists & more</td>
-  </tr>
-  <tr>
-    <td>📩 <strong>Real-Time Webhooks</strong></td>
-    <td>Messages, button clicks, delivery receipts, read receipts, reactions & account updates</td>
-  </tr>
-  <tr>
-    <td>🔔 <strong>Listeners</strong></td>
-    <td>Chain conversations naturally — wait for replies, clicks, or reactions inline</td>
-  </tr>
-  <tr>
-    <td>📄 <strong>Templates</strong></td>
-    <td>Create, send, and manage WhatsApp message templates with full parameter support</td>
-  </tr>
-  <tr>
-    <td>♻️ <strong>Flows</strong></td>
-    <td>Build rich, multi-screen interactive WhatsApp Flows in pure Python</td>
-  </tr>
-  <tr>
-    <td>📞 <strong>Calls</strong></td>
-    <td>Handle incoming and outgoing WhatsApp call events</td>
-  </tr>
-  <tr>
-    <td>⚡ <strong>Async Support</strong></td>
-    <td>Full async/await API via <code>pywa_async</code> — same interface, zero friction</td>
-  </tr>
-  <tr>
-    <td>🔌 <strong>Server Integrations</strong></td>
-    <td>Built-in webhook server, or plug into your existing FastAPI / Flask app</td>
-  </tr>
-  <tr>
-    <td>🛡️ <strong>Type Safety</strong></td>
-    <td>Fully typed - full autocomplete and static analysis everywhere</td>
-  </tr>
-  <tr>
-    <td>🔬 <strong>Smart Filters</strong></td>
-    <td>Composable filters with logical operators for precise update routing</td>
-  </tr>
-  <tr>
-    <td>🧰 <strong>CLI Tools</strong></td>
-    <td><code>pywa dev</code>/<code>pywa run</code> to serve, <code>pywa new</code> to scaffold a project or grab a full example bot, <code>pywa send</code> to message from the terminal</td>
-  </tr>
-</table>
+- **Everything in one package.** Messages, media, buttons, templates, Flows, calls, and webhooks, with no raw API calls.
+- **Fully typed.** Autocomplete and static analysis on every update, filter, and response.
+- **Handlers, filters, and listeners.** Route updates with composable filters, and wait for a user's reply inline.
+- **Sync or async.** Same API, pick `pywa` or `pywa_async`.
+- **Bring your own server, or none.** A built-in webhook server, or plug into FastAPI / Flask.
+- **A CLI that gets you moving.** `pywa new` scaffolds a project, `pywa dev` runs it with hot reload, `pywa send` messages from the terminal.
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Echo Bot — 5 lines of code
+### 1. Your first bot
+
+Put your credentials in a `.env` file (`pywa new` generates this for you; get the values from your Meta app under
+**WhatsApp > API Setup** and **App Settings > Basic**):
+
+```bash
+# .env  (never commit this file)
+PYWA_PHONE_ID=1234567890
+PYWA_TOKEN=EAA...
+PYWA_APP_SECRET=...
+PYWA_VERIFY_TOKEN=any-string-you-choose
+```
 
 ```python
 # main.py
+import os
+
+import dotenv  # pip install python-dotenv
 from pywa import WhatsApp, filters, types
 
+dotenv.load_dotenv()
+
 wa = WhatsApp(
-    phone_id="1234567890",
-    token="EAA...",
-    app_id=1234567890,
-    app_secret="********",
-    callback_url="https://your-domain.ngrok-free.app",
-    verify_token="my-verify-token",
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
 )
 
 
@@ -114,29 +108,75 @@ def echo(_: WhatsApp, msg: types.Message):
     msg.reply(f"You said: {msg.text}")
 ```
 
-Start the webhook server:
+Run it:
 
 ```bash
-pywa dev    # Local development
-pywa run    # Production
+pywa dev    # development, with hot reload
+pywa run    # production
 ```
+
+Then point your Meta app's webhook (**WhatsApp > Configuration**) at your server's public https URL, using the same
+verify token. Meta only delivers webhooks to a public https URL; the next section is the quickest way to get one on
+your laptop.
+
+<details>
+<summary><strong>Developing locally? Expose your machine with ngrok and let Pywa register the webhook for you</strong></summary>
+
+<br>
+
+<p>Install <a href="https://pypi.org/project/ngrok/">ngrok</a> (<code>pip install ngrok</code>), add <code>NGROK_AUTH_TOKEN</code> to your <code>.env</code> (<a href="https://dashboard.ngrok.com/get-started/your-authtoken">get a token</a>), and pass the tunnel's URL as <code>callback_url</code>. Pywa registers the webhook on startup, so there is nothing to configure in the Meta dashboard. This needs <code>app_id</code> too:</p>
+
+```python
+import os
+
+import dotenv
+from pywa import WhatsApp, filters, types, utils
+
+dotenv.load_dotenv()
+
+wa = WhatsApp(
+    phone_id=os.environ["PYWA_PHONE_ID"],
+    token=os.environ["PYWA_TOKEN"],
+    app_id=os.environ["PYWA_APP_ID"],
+    app_secret=os.environ["PYWA_APP_SECRET"],
+    verify_token=os.environ["PYWA_VERIFY_TOKEN"],
+    callback_url=utils.start_ngrok_tunnel(auth_token=os.environ["NGROK_AUTH_TOKEN"]),
+)
+
+
+@wa.on_message(filters.text)
+def echo(_: WhatsApp, msg: types.Message):
+    msg.reply(f"You said: {msg.text}")
+```
+
+<p>Then run <code>pywa dev</code>. With a free <a href="https://dashboard.ngrok.com/domains">static ngrok domain</a> (<code>utils.start_ngrok_tunnel(domain="your-name.ngrok-free.app", ...)</code>), the URL stays the same between restarts, so you can remove <code>callback_url</code> after the first successful registration. Cloudflare Tunnel works too.</p>
+
+</details>
 
 Don't want to start from scratch? `pywa new` scaffolds a working project, and `pywa new examples` lets you
-browse and download a full, ready-to-run bot (order taking, OTP verification, WhatsApp Flows, calls, and more —
-see the [CLI guide](https://pywa.readthedocs.io/en/latest/content/cli.html#browsing-and-downloading-example-bots) for the full list):
+browse and download a full, ready-to-run project: production-style **starters** (an AI assistant, a support desk with
+human handoff, appointment booking with Flows, a notification service, broadcast campaigns) and small **recipes** for
+single features (filters, listeners, OTP templates, calls, groups, and more —
+see the [CLI guide](https://pywa.readthedocs.io/en/latest/content/cli/#browsing-and-downloading-example-bots) for the full list):
 
 ```bash
-pywa new                            # # Generate a basic echo-bot template
+pywa new                            # Generate a basic echo-bot template
 pywa new examples                   # List the official example bots
-pywa new examples 02-order-bot      # Download one — ready to run with `pywa dev`
+pywa new examples ai-assistant      # Download one — a starter with tests, Dockerfile and SQLite
 ```
 
-### 2. Rich Messages — Buttons, Media & More
+---
+
+## A quick tour
+
+In every snippet, `WhatsApp(...)` stands for the client from the first example.
+
+### Rich messages: buttons, media & more
 
 ```python
 from pywa import WhatsApp, types
 
-wa = WhatsApp(phone_id="1234567890", token="EAA...")
+wa = WhatsApp(...)
 
 # Text with interactive buttons
 wa.send_message(
@@ -155,7 +195,7 @@ wa.send_image(
 wa.send_document(to="9876543210", document="report.pdf")
 ```
 
-### 3. Conversational Flows — Listeners
+### Conversations with listeners
 
 Handlers define entry points. Listeners let you continue the conversation naturally:
 
@@ -166,7 +206,7 @@ def start(_: WhatsApp, msg: types.Message):
     msg.reply(f"Nice to meet you, {name}!")
 ```
 
-### 4. Plug Into Your Own Server
+### Plug into your own server
 
 ```python
 from fastapi import FastAPI
@@ -186,7 +226,7 @@ def health():
     return {"status": "ok"}
 ```
 
-### 5. Full Async Support
+### Async
 
 Same API. Just swap the import and add `await`:
 
@@ -199,12 +239,12 @@ wa = WhatsApp(...)
 @wa.on_message(filters.text)
 async def hello(_: WhatsApp, msg: types.Message):
     await msg.react("👋")
-    await msg.reply("Hello from async PyWa!")
+    await msg.reply("Hello from async Pywa!")
 ```
 
-### 6. Templates
+### Templates
 
-Create and send [WhatsApp message templates](https://pywa.readthedocs.io/en/latest/content/templates/overview.html) with
+Create and send [WhatsApp message templates](https://pywa.readthedocs.io/en/latest/content/templates/) with
 full parameter support:
 
 ```python
@@ -222,7 +262,7 @@ wa.create_template(
         components=[
             ht := HeaderText("Your order #{{order_id}} has shipped!", order_id="12345"),
             bt := BodyText("Track it with code {{code}}.", code="ABC123"),
-            FooterText(text="Powered by PyWa"),
+            FooterText(text="Powered by Pywa"),
             Buttons(
                 buttons=[
                     url := URLButton(
@@ -250,9 +290,9 @@ wa.send_template(
 )
 ```
 
-### 7. Interactive Flows
+### Interactive Flows
 
-Build [WhatsApp Flows](https://pywa.readthedocs.io/en/latest/content/flows/overview.html) — multi-screen interactive
+Build [WhatsApp Flows](https://pywa.readthedocs.io/en/latest/content/flows/) — multi-screen interactive
 experiences — entirely in Python:
 
 ```python
@@ -305,19 +345,21 @@ def on_signup(_: WhatsApp, flow: types.FlowCompletion):
     )
 ```
 
-### 8. Account & Resource Management
+<details>
+<summary><strong>Account & resource management</strong></summary>
 
-Beyond messaging, PyWa gives you full control over your WhatsApp Business resources:
+
+<p>Beyond messaging, Pywa gives you full control over your WhatsApp Business resources:</p>
 
 ```python
 from pywa import WhatsApp
 
-wa = WhatsApp(phone_id="1234567890", token="EAA...", waba_id=123456)
+wa = WhatsApp(..., waba_id=123456)
 
 # Business profile
 profile = wa.get_business_profile()
 wa.update_business_profile(
-    about="Powered by PyWa", description="We build bots!", profile_picture="profile.jpg"
+    about="Powered by Pywa", description="We build bots!", profile_picture="profile.jpg"
 )
 
 # Media management
@@ -346,18 +388,20 @@ wa.block_users(users=["9876543210"])
 blocked = wa.get_blocked_users()
 ```
 
-> See the [Client guide](https://pywa.readthedocs.io/en/latest/content/client/overview.html) for the full resource
-> management API — templates, flows, media, QR codes, commerce, groups, calls, and more.
+<blockquote>See the <a href="https://pywa.readthedocs.io/en/latest/content/client/">Client guide</a> for the full resource management API — templates, flows, media, QR codes, commerce, groups, calls, and more.</blockquote>
 
-### 9. Partners & Tech Providers
+</details>
 
-Building a platform on top of WhatsApp? PyWa supports multi-WABA management, phone number provisioning, and callback
-routing for [Solution Partners](https://developers.facebook.com/docs/whatsapp/solution-partners) and Tech Providers:
+<details>
+<summary><strong>Partners & Tech Providers</strong></summary>
+
+
+<p>Building a platform on top of WhatsApp? Pywa supports multi-WABA management, phone number provisioning, and callback routing for <a href="https://developers.facebook.com/docs/whatsapp/solution-partners">Solution Partners</a> and Tech Providers:</p>
 
 ```python
 from pywa import WhatsApp, types, filters
 
-wa = WhatsApp(phone_id="1234567890", token="EAA...", waba_id=123456)
+wa = WhatsApp(..., waba_id=123456)
 
 
 @wa.on_message(filters.sent_to(phone_number_id=...))
@@ -395,25 +439,7 @@ wa.migrate_flows(
 )
 ```
 
----
-
-## 📦 Installation
-
-```bash
-# Core (sending messages, no webhook server)
-pip install -U pywa
-
-# With built-in webhook server (recommended)
-pip install -U "pywa[server]"
-
-# For Flow encryption support
-pip install -U "pywa[cryptography]"
-
-# Everything
-pip install -U "pywa[server,cryptography]"
-```
-
-> **Requirements:** Python 3.10+
+</details>
 
 ---
 
@@ -423,16 +449,16 @@ Full documentation is available at **[pywa.readthedocs.io](https://pywa.readthed
 
 | Topic                                                                                 | Description                                     |
 |:--------------------------------------------------------------------------------------|:------------------------------------------------|
-| [Getting Started](https://pywa.readthedocs.io/en/latest/content/getting-started.html) | Setup, first bot, and key concepts              |
-| [Client](https://pywa.readthedocs.io/en/latest/content/client/overview.html)          | Sending messages, media, and managing resources |
-| [Handlers](https://pywa.readthedocs.io/en/latest/content/handlers/overview.html)      | Decorators, filters, and webhook routing        |
-| [Listeners](https://pywa.readthedocs.io/en/latest/content/listeners/overview.html)    | Conversational flows and inline waiting         |
-| [Updates](https://pywa.readthedocs.io/en/latest/content/updates/overview.html)        | Message, callback, status, and system updates   |
-| [Filters](https://pywa.readthedocs.io/en/latest/content/filters/overview.html)        | Composable, reusable update filtering           |
-| [Templates](https://pywa.readthedocs.io/en/latest/content/templates/overview.html)    | Create, send, and manage message templates      |
-| [Flows](https://pywa.readthedocs.io/en/latest/content/flows/overview.html)            | Build interactive multi-screen flows            |
-| [Calls](https://pywa.readthedocs.io/en/latest/content/calls/overview.html)            | Handle voice call events                        |
-| [CLI](https://pywa.readthedocs.io/en/latest/content/cli.html)                         | `dev`/`run` servers, project scaffolding, example bots, and sending messages from the terminal |
+| [Getting Started](https://pywa.readthedocs.io/en/latest/content/getting-started/) | Setup, first bot, and key concepts              |
+| [Client](https://pywa.readthedocs.io/en/latest/content/client/)          | Sending messages, media, and managing resources |
+| [Handlers](https://pywa.readthedocs.io/en/latest/content/handlers/)      | Decorators, filters, and webhook routing        |
+| [Listeners](https://pywa.readthedocs.io/en/latest/content/listeners/)    | Conversational flows and inline waiting         |
+| [Updates](https://pywa.readthedocs.io/en/latest/content/updates/)        | Message, callback, status, and system updates   |
+| [Filters](https://pywa.readthedocs.io/en/latest/content/filters/)        | Composable, reusable update filtering           |
+| [Templates](https://pywa.readthedocs.io/en/latest/content/templates/)    | Create, send, and manage message templates      |
+| [Flows](https://pywa.readthedocs.io/en/latest/content/flows/)            | Build interactive multi-screen flows            |
+| [Calls](https://pywa.readthedocs.io/en/latest/content/calls/)            | Handle voice call events                        |
+| [CLI](https://pywa.readthedocs.io/en/latest/content/cli/)                         | Run, scaffold, download examples, send from the terminal |
 
 ---
 
@@ -450,4 +476,4 @@ Questions? Ideas? Join the conversation:
 
 ## ⚖️ License
 
-PyWa is open-source software licensed under the [MIT License](https://github.com/david-lev/pywa/blob/master/LICENSE).
+Pywa is open-source software licensed under the [MIT License](https://github.com/david-lev/pywa/blob/master/LICENSE).

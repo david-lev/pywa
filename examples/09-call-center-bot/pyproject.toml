@@ -1,0 +1,9 @@
+[project]
+name = "09-call-center-bot"
+version = "0.1.0"
+description = "A call-back service: permission handling, typed call trackers, opening hours, in-flight guard, retry texts and a call log."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server]",
+    "python-dotenv",
+]

@@ -8,7 +8,7 @@ module-root = ""
 
 [project]
 name = "pywa"
-version = "4.5.0"
+version = "4.6.0"
 description = "🚀 Build WhatsApp Bots in Python • Fast, Effortless, Powerful"
 readme = "README.md"
 license = "MIT"
@@ -51,6 +51,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Framework :: AsyncIO",
     "Topic :: Communications :: Chat",
     "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
@@ -65,7 +66,8 @@ dependencies = [
 [project.optional-dependencies]
 server = [
     "starlette>=0.32.0",
-    "uvicorn[standard]>=0.25.0"
+    "uvicorn[standard]>=0.25.0",
+    "pywa-cloud-cli>=0.1.2",
 ]
 flask = ["flask[async]"]
 fastapi = ["fastapi[standard]"]
@@ -85,18 +87,14 @@ dev = [
     "fastapi>=0.115,<1.0",
     "flask[async]",
     "ngrok~=1.0",
+    "pywa-cloud-cli>=0.1.2",
     "uvicorn[standard]>=0.25.0",
     "tomli>=2.0; python_version<'3.11'",
+    "tzdata; sys_platform == 'win32'",  # the starters in `examples/` use `zoneinfo`
 ]
 docs = [
-    "sphinx-book-theme~=1.1",
-    "sphinx-copybutton~=0.5",
-    "sphinxext-opengraph~=0.13",
-    "sphinx-togglebutton~=0.4",
-    "myst-parser~=4.0",
-    "sphinxcontrib-googleanalytics~=0.5",
-    "sphinx-last-updated-by-git~=0.3",
-    "sphinx-favicon~=1.0",
+    "zensical==0.0.73; python_version>='3.11'",
+    "mkdocstrings[python]>=1.0,<2",
 ]
 
 [project.scripts]
@@ -132,9 +130,10 @@ extend-select = [
 "tests/test_flows.py" = ["E712"]
 "tests/smoke_test.py" = ["T201"]
 "examples/**" = ["T201"]
+"docs-mkdocs/tools/*" = ["T201", "E741", "S112", "BLE001"]
 
 [tool.ty.src]
-include = ["pywa*"]
+include = ["pywa*", "tests/static_typing"]
 
 [[tool.ty.overrides]]
 # `pywa_async` mirrors `pywa` but overrides every networking method as `async def`,
@@ -143,6 +142,11 @@ include = ["pywa_async/**"]
 
 [tool.ty.overrides.rules]
 invalid-method-override = "ignore"
+
+[tool.pytest.ini_options]
+# The starters in `examples/` have their own `tests/` with modules named `config`, `db` and `main`, which
+# collide when collected in one process: `tests/test_cli.py` runs each of them in its own subprocess.
+testpaths = ["tests"]
 
 [tool.coverage.run]
 include = ["pywa/*", "pywa_async/*"]

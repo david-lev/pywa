@@ -1,0 +1,9 @@
+[project]
+name = "06-onboarding-survey"
+version = "0.1.0"
+description = "A data-driven onboarding survey with validation, /cancel, review-and-edit and timeouts, built on wait_for_* listeners."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server]",
+    "python-dotenv",
+]

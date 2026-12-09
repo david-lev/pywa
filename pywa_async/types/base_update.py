@@ -812,7 +812,7 @@ class _ClientShortcutsAsync:
             ... async def callback(_: WhatsApp, msg: Message):
             ...     await msg.reply_catalog(
             ...         body="Check out our products!",
-            ...         footer="Powered by PyWa",
+            ...         footer="Powered by Pywa",
             ...         thumbnail_product_sku="SKU123",  # Optional, if not provided,
             ...         # the first item in the catalog will be used.
             ...     )
@@ -869,7 +869,7 @@ class _ClientShortcutsAsync:
             ...         catalog_id="1234567890",
             ...         sku="SKU123",
             ...         body="Check out this product!",
-            ...         footer="Powered by PyWa",
+            ...         footer="Powered by Pywa",
             ...     )
 
         Args:
@@ -938,7 +938,7 @@ class _ClientShortcutsAsync:
             ...                 skus=["MACBOOKPRO", "SURFACEPRO"],
             ...             ),
             ...         ],
-            ...         footer="Powered by PyWa",
+            ...         footer="Powered by Pywa",
             ...         quote=True,
             ...     )
 

@@ -3,7 +3,32 @@
 
 > NOTE: pywa follows the [semver](https://semver.org/) versioning standard.
 
-#### 4.5.0 (2026-24-09) **Latest**
+#### 4.6.0 (2026-09-12) **Latest**
+
+- [server] raise an error when `app_secret` is missing and `validate_updates` is enabled, instead of disabling validation
+- [server] make `verify_token` optional and require it only when a `callback_url` is registered
+- [server] validate the `X-Hub-Signature-256` of Flow endpoint requests, reject invalid JSON bodies with 400, and compare the `verify_token` and webhook signature in constant time
+- [flows] allow overriding the `app_secret` per Flow endpoint, and reject Flow requests that do not decrypt to a JSON object
+- [client] add `max_download_size` (default 100MB), sanitize file names in `download_media`, and only send the access token to `https` Meta hosts when streaming media
+- [client] add the `is_primary_device_delivery_only` parameter to template creation
+- [api] make `user_wa_id` and `recipient` optional in `get_call_permissions`, and reject media IDs that could change the request path
+- [handlers] type the decorators and `filters.new` for both the sync and async clients
+- [filters] fix `Filter` operators variance and add static typing tests
+- [templates] parse media headers that WhatsApp returns without an example, add new languages and template fields
+- [account_update] parse `partner_client_certification_info`, `country` and `phone_number`
+- [system] parse `user_changed_user_id` updates without `from` and expose previous BSUIDs
+- [types] build `MessageStatus.from_user` from the status item when `contacts` is omitted
+- [helpers] fall back to a built-in MIME type table when the system does not know a file extension, and fix media upload edge cases
+- [listeners] stop the previous listener when a new one is registered for the same identifier
+- [logging] log a concise PII-free summary per update, add the `pywa.access` log and `--log-format json`, respect the app's own logging config, mask secrets in API logs, and add error hints to API failures
+- [cli] `pywa new` generates a full project with an `AGENTS.md`, `pywa dev --tunnel`, the Pywa Cloud commands (`login`, `deploy`...) and `pywa-cloud-cli` in `pywa[server]`
+- [cli] `pywa new examples` lists starters and recipes and downloads the async-only starters without the sync conversion
+- [examples] new production-style starters (`ai-assistant`, `support-desk`, `appointment-booking`, `notification-service`, `campaigns`); the previous demos are now recipes
+- [docs] the documentation is now Markdown built with Zensical, with `llms.txt`, per-page descriptions and the starters and recipes in the examples section
+- [plugins] add the pywa agent skill
+- [project] add Python 3.15 support
+
+#### 4.5.0 (2026-24-09)
 
 - [message_status] allow `from_user.bsuid` to be `None` when the recipient has no WhatsApp account
 - [templates] added `message_send_ttl_seconds` field to `LibraryTemplate` and update body_inputs type hint

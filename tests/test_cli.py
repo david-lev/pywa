@@ -1,3 +1,4 @@
+import os
 import pathlib
 import runpy
 import shutil
@@ -16,6 +17,7 @@ MANIFEST = [
         "emoji": "🧭",
         "feature": "filters",
         "description": "Route messages with composable filters.",
+        "kind": "recipe",
     },
     {
         "slug": "02-order-bot",
@@ -23,6 +25,15 @@ MANIFEST = [
         "emoji": "🍕",
         "feature": "types",
         "description": "Browse a categorized menu.",
+    },
+    {
+        "slug": "ai-starter",
+        "title": "AI Starter",
+        "emoji": "🤖",
+        "feature": "llm",
+        "description": "A production-style assistant.",
+        "kind": "starter",
+        "async_only": True,
     },
 ]
 
@@ -40,15 +51,17 @@ TREE = {
     "tree": [
         {"path": "examples/examples.json", "type": "blob"},
         {"path": "examples/01-message-router/main.py", "type": "blob"},
-        {"path": "examples/01-message-router/requirements.txt", "type": "blob"},
+        {"path": "examples/01-message-router/pyproject.toml", "type": "blob"},
         {"path": "examples/02-order-bot/main.py", "type": "blob"},
+        {"path": "examples/ai-starter/main.py", "type": "blob"},
     ],
     "truncated": False,
 }
 
 RAW_FILES = {
     "examples/01-message-router/main.py": MAIN_PY_SRC,
-    "examples/01-message-router/requirements.txt": "pywa[server]\n",
+    "examples/01-message-router/pyproject.toml": "pywa[server]\n",
+    "examples/ai-starter/main.py": MAIN_PY_SRC,
 }
 
 
@@ -140,6 +153,25 @@ def test_list_examples_prints_all_slugs(mocker, capsys):
     assert "pywa new examples <slug>" in out
 
 
+def test_list_examples_groups_starters_before_recipes(mocker, capsys):
+    _install_router(mocker, _default_routes("master"))
+    cli.list_examples(ref="master")
+    out = capsys.readouterr().out
+    assert "Starters" in out and "Recipes" in out
+    assert (
+        out.index("ai-starter") < out.index("Recipes") < out.index("01-message-router")
+    )
+
+
+def test_list_examples_without_kind_counts_as_recipe(mocker, capsys):
+    legacy = [{k: v for k, v in e.items() if k != "kind"} for e in MANIFEST]
+    url = _manifest_url("master")
+    _install_router(mocker, {url: _response(url, status_code=200, json=legacy)})
+    cli.list_examples(ref="master")
+    out = capsys.readouterr().out
+    assert "Recipes" in out and "01-message-router" in out
+
+
 def test_list_examples_propagates_fetch_errors(mocker):
     url = _manifest_url("master")
     _install_router(mocker, {url: _response(url, status_code=500, text="oops")})
@@ -165,6 +197,26 @@ def test_generate_code_writes_sync_project(tmp_path):
     assert main_py == cli.async_code_to_sync(cli.DEFAULT_PROJECT)
     assert "pywa_async" not in main_py
     assert "async def" not in main_py
+
+
+def test_generate_code_writes_the_same_agents_md_for_both_flavors(tmp_path):
+    cli.generate_code(target=None, is_async=False, out_path=tmp_path / "sync")
+    cli.generate_code(target=None, is_async=True, out_path=tmp_path / "async")
+    sync = (tmp_path / "sync" / "AGENTS.md").read_text(encoding="utf-8")
+    assert sync == (tmp_path / "async" / "AGENTS.md").read_text(encoding="utf-8")
+    assert "`pywa` (sync) and `pywa_async` (async)" in sync
+    assert "About this example" not in sync
+    assert not (tmp_path / "sync" / "CLAUDE.md").exists()
+
+
+def test_agents_md_has_no_unfilled_placeholders():
+    assert "{" not in cli.build_agents_md().replace("{}", "")  # no `.format` leftovers
+
+
+def test_generate_code_keeps_existing_agents_md(tmp_path):
+    (tmp_path / "AGENTS.md").write_text("mine", encoding="utf-8")
+    cli.generate_code(target=None, is_async=True, out_path=tmp_path)
+    assert (tmp_path / "AGENTS.md").read_text(encoding="utf-8") == "mine"
 
 
 def test_generate_code_existing_file_is_not_overwritten(tmp_path, capsys):
@@ -572,7 +624,7 @@ def test_download_example_async_writes_files_unmodified(mocker, tmp_path):
     )
     dest = tmp_path / "01-message-router"
     assert (dest / "main.py").read_text() == MAIN_PY_SRC
-    assert (dest / "requirements.txt").read_text() == "pywa[server]\n"
+    assert (dest / "pyproject.toml").read_text() == "pywa[server]\n"
 
 
 def test_download_example_sync_converts_python_files(mocker, tmp_path):
@@ -587,7 +639,7 @@ def test_download_example_sync_converts_python_files(mocker, tmp_path):
     assert "async def" not in converted
     assert "await " not in converted
     # non-python files are copied byte-for-byte, never converted
-    assert (dest / "requirements.txt").read_text() == "pywa[server]\n"
+    assert (dest / "pyproject.toml").read_text() == "pywa[server]\n"
 
 
 def test_download_example_only_fetches_files_under_example_prefix(mocker, tmp_path):
@@ -596,7 +648,23 @@ def test_download_example_only_fetches_files_under_example_prefix(mocker, tmp_pa
         name="01-message-router", is_async=True, out_path=tmp_path, ref="master"
     )
     dest = tmp_path / "01-message-router"
-    assert sorted(p.name for p in dest.iterdir()) == ["main.py", "requirements.txt"]
+    assert sorted(p.name for p in dest.iterdir()) == [
+        "AGENTS.md",
+        "main.py",
+        "pyproject.toml",
+    ]
+
+
+def test_download_example_injects_agent_files(mocker, tmp_path):
+    _install_router(mocker, _default_routes("master"))
+    cli.download_example(
+        name="01-message-router", is_async=False, out_path=tmp_path, ref="master"
+    )
+    dest = tmp_path / "01-message-router"
+    agents = (dest / "AGENTS.md").read_text(encoding="utf-8")
+    assert "About this example" in agents
+    assert agents.index("About this example") < agents.index("## Deploy")
+    assert not (dest / "CLAUDE.md").exists()
 
 
 def test_download_example_respects_custom_out_path(mocker, tmp_path):
@@ -607,6 +675,17 @@ def test_download_example_respects_custom_out_path(mocker, tmp_path):
         name="01-message-router", is_async=True, out_path=out_dir, ref="master"
     )
     assert (out_dir / "01-message-router" / "main.py").exists()
+
+
+def test_download_example_async_only_starter_is_never_converted(
+    mocker, tmp_path, capsys
+):
+    _install_router(mocker, _default_routes("master"))
+    cli.download_example(
+        name="ai-starter", is_async=False, out_path=tmp_path, ref="master"
+    )
+    assert (tmp_path / "ai-starter" / "main.py").read_text() == MAIN_PY_SRC
+    assert "async-only" in capsys.readouterr().out
 
 
 def test_download_example_respects_ref(mocker, tmp_path):
@@ -860,19 +939,20 @@ class _NoOpTimer:
 
 
 def _example_env() -> dict[str, str]:
-    """Fake credentials/ids so `WhatsApp(...)` construction succeeds without ever making
-    a real network call, plus values for the handful of extra `os.environ[...]` reads
-    some examples do at import time (`WHATSAPP_BUSINESS_ACCOUNT_ID`, `LOAN_FLOW_ID`)."""
+    """Fake `PYWA_*` credentials so `WhatsApp(...)`
+    construction succeeds without ever making a real network call, plus values for the
+    handful of extra `os.environ[...]` reads some examples do at import time."""
     return {
-        "WHATSAPP_PHONE_ID": "100000000000000",
-        "WHATSAPP_TOKEN": "test-token",
-        "WHATSAPP_APP_ID": "100000000000000",
-        "WHATSAPP_APP_SECRET": "test-app-secret",
-        "WHATSAPP_BUSINESS_ACCOUNT_ID": "100000000000000",
+        "PYWA_PHONE_ID": "100000000000000",
+        "PYWA_TOKEN": "test-token",
+        "PYWA_APP_ID": "100000000000000",
+        "PYWA_APP_SECRET": "test-app-secret",
+        "PYWA_WABA_ID": "100000000000000",
+        "PYWA_BUSINESS_PRIVATE_KEY": "dummy-private-key-for-import-smoke-test",
         "LOAN_FLOW_ID": "test-flow-id",
-        # Truthy, so examples skip their `if not callback_url: start_ngrok_tunnel(...)`
-        # branch entirely instead of trying to open a real ngrok tunnel.
-        "CALLBACK_URL": "https://example.com/callback",
+        "PYWA_VERIFY_TOKEN": "dummy-verify-token",
+        "AGENT_IDS": "972501234567",  # support-desk refuses to start without agents
+        "NOTIFY_API_KEY": "k" * 24,  # notification-service refuses a weak key
     }
 
 
@@ -896,13 +976,283 @@ def test_example_main_is_importable(example_main, tmp_path, monkeypatch):
     for key, value in _example_env().items():
         monkeypatch.setenv(key, value)
 
-    # Only 05-loan-application-flow reads this, but it's harmless to set unconditionally.
-    private_key_path = example_dir / "business_private_key.pem"
-    private_key_path.write_text("dummy-private-key-for-import-smoke-test")
-    monkeypatch.setenv("BUSINESS_PRIVATE_KEY_PATH", str(private_key_path))
-
+    modules_before = set(sys.modules)
     try:
         runpy.run_path(str(example_dir / "main.py"), run_name="pywa_example_under_test")
     finally:
-        # Avoid leaking a stale `flow_json` module into other parametrizations/tests.
-        sys.modules.pop("flow_json", None)
+        # Examples have sibling modules with generic names (`config`, `db`, `flow_json`...): never leak
+        # one example's copy into the next parametrization.
+        for name in set(sys.modules) - modules_before:
+            file = getattr(sys.modules[name], "__file__", None)
+            if file and str(example_dir) in str(file):
+                sys.modules.pop(name, None)
+
+
+def test_serve_application_access_and_http_log_flags(mocker, tmp_path, monkeypatch):
+    target = tmp_path / "main.py"
+    target.write_text("")
+    fake_client = mocker.Mock(_server=None, _server_type=None, _uvicorn_workers=0)
+    mocker.patch("pywa.cli.discover_app_instance", return_value=("wa", fake_client))
+    setup_mock = mocker.patch("pywa.cli.setup_console_logging")
+    run_mock = mocker.patch("uvicorn.run")
+    monkeypatch.setenv(
+        "PYWA_ACCESS_LOG", "0"
+    )  # stale values from the shell are dropped
+    monkeypatch.setenv("PYWA_LOG_LEVEL", "debug")
+
+    cli.serve_application(command="run", path=target)
+    assert setup_mock.call_args.kwargs["access_log"] is None  # not chosen: app decides
+    assert setup_mock.call_args.args == (None,)
+    assert run_mock.call_args.kwargs["access_log"] is False  # uvicorn HTTP log: off
+    assert "PYWA_ACCESS_LOG" not in os.environ
+    assert "PYWA_LOG_LEVEL" not in os.environ
+
+    cli.serve_application(command="run", path=target, access_log=False, http_log=True)
+    assert setup_mock.call_args.kwargs["access_log"] is False
+    assert run_mock.call_args.kwargs["access_log"] is True  # uvicorn HTTP log: on
+    assert "http_log" not in run_mock.call_args.kwargs
+    assert os.environ["PYWA_ACCESS_LOG"] == "0"
+
+
+def test_serve_application_log_format_and_workers_pid(
+    mocker, tmp_path, monkeypatch, capsys
+):
+    target = tmp_path / "main.py"
+    target.write_text("")
+    fake_client = mocker.Mock(_server=None, _server_type=None, _uvicorn_workers=0)
+    mocker.patch("pywa.cli.discover_app_instance", return_value=("wa", fake_client))
+    setup_mock = mocker.patch("pywa.cli.setup_console_logging")
+    run_mock = mocker.patch("uvicorn.run")
+
+    cli.serve_application(command="run", path=target, log_format="json", workers=3)
+    assert setup_mock.call_args.kwargs["log_format"] == "json"
+    assert setup_mock.call_args.kwargs["show_pid"] is True
+    assert os.environ["PYWA_LOG_FORMAT"] == "json" and os.environ["PYWA_LOG_PID"] == "1"
+    assert "log_format" not in run_mock.call_args.kwargs  # not a uvicorn option
+    assert capsys.readouterr().err == ""  # no plain-text banner in front of JSON lines
+
+    cli.serve_application(command="run", path=target)
+    assert setup_mock.call_args.kwargs["show_pid"] is False
+    assert "PYWA_LOG_FORMAT" not in os.environ and "PYWA_LOG_PID" not in os.environ
+    assert "Pywa" in capsys.readouterr().err  # the text banner
+
+
+def test_log_format_flag_is_validated(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["pywa", "run", "--log-format", "xml"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert "invalid choice" in capsys.readouterr().err
+
+
+def test_cloud_command_absent_without_pywa_cloud_cli(monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", None)
+    monkeypatch.setattr(sys, "argv", ["pywa", "deploy"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert "pywa[server]" in capsys.readouterr().out
+
+
+def test_cloud_command_mounted_and_dispatched(monkeypatch):
+    import types
+
+    calls = []
+
+    def register(subparsers):
+        p = subparsers.add_parser("cloud")
+        p.add_subparsers(dest="cloud_command", required=True).add_parser(
+            "status"
+        ).set_defaults(func=lambda a: calls.append(a))
+        return p
+
+    def register_shallow(subparsers, names):
+        for n in names:
+            subparsers.add_parser(n).set_defaults(func=lambda a: calls.append(a))
+
+    fake = types.SimpleNamespace(
+        register=register,
+        register_shallow=register_shallow,
+        dispatch=lambda a: a.func(a),
+    )
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", fake)
+    monkeypatch.setattr(sys, "argv", ["pywa", "cloud", "status"])
+    cli.main()
+    assert len(calls) == 1
+
+
+def test_cloud_shortcuts_dispatched(monkeypatch):
+    import types
+
+    calls = []
+    fake = types.SimpleNamespace(
+        register=lambda sp: sp.add_parser("cloud"),
+        register_shallow=lambda sp, names: [
+            sp.add_parser(n).set_defaults(func=lambda a: calls.append(a.command))
+            for n in names
+        ],
+        dispatch=lambda a: a.func(a),
+    )
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", fake)
+    for name in ("login", "logout", "whoami", "deploy"):
+        monkeypatch.setattr(sys, "argv", ["pywa", name])
+        cli.main()
+    assert calls == ["login", "logout", "whoami", "deploy"]
+
+
+def test_generate_code_writes_full_project(tmp_path, capsys):
+    out = tmp_path / "My Bot"
+    cli.generate_code(target=None, is_async=False, out_path=out)
+    assert {f.name for f in out.iterdir()} == {
+        "main.py",
+        "pyproject.toml",
+        ".env.example",
+        ".gitignore",
+        "AGENTS.md",
+    }
+    assert "pywa deploy" in (out / "AGENTS.md").read_text()
+    assert 'name = "my-bot"' in (out / "pyproject.toml").read_text()
+    assert "pywa[server]" in (out / "pyproject.toml").read_text()
+    assert "python-dotenv" in (out / "pyproject.toml").read_text()
+    assert "dotenv.load_dotenv()" in (out / "main.py").read_text()
+    for key in ("PYWA_PHONE_ID", "PYWA_TOKEN", "PYWA_APP_SECRET", "PYWA_VERIFY_TOKEN"):
+        assert key in (out / ".env.example").read_text()
+    assert ".env" in (out / ".gitignore").read_text().splitlines()
+    assert "pywa dev" in capsys.readouterr().out
+
+
+def test_generate_code_aborts_if_any_project_file_exists(tmp_path, capsys):
+    (tmp_path / ".gitignore").write_text("keep", encoding="utf-8")
+    cli.generate_code(target=None, is_async=True, out_path=tmp_path)
+    assert not (tmp_path / "main.py").exists()
+    assert (tmp_path / ".gitignore").read_text() == "keep"
+    assert "already exists" in capsys.readouterr().out
+
+
+def test_dev_tunnel_starts_before_serving_and_is_not_passed_to_uvicorn(monkeypatch):
+    import types
+
+    order = []
+    fake = types.SimpleNamespace(
+        register=lambda sp: sp.add_parser("cloud"),
+        register_shallow=lambda sp, names: None,
+        dispatch=lambda a: None,
+        start_dev_tunnel=lambda *a, **k: order.append(("tunnel", a, k)),
+    )
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", fake)
+    monkeypatch.setattr(
+        cli, "serve_application", lambda **kw: order.append(("serve", kw))
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["pywa", "dev", "--tunnel", "--bot", "b1", "--port", "9000", "--cloud-env"],
+    )
+    cli.main()
+    (_, targs, tkw), (_, serve_kw) = order
+    assert targs[1:4] == ("b1", 9000, "127.0.0.1") and tkw == {"inject_env": True}
+    assert not {"tunnel", "tunnel_bot_id", "tunnel_inject_env"} & serve_kw.keys()
+
+
+def test_dev_tunnel_without_the_cloud_cli_explains_itself(monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", None)
+    monkeypatch.setattr(sys, "argv", ["pywa", "dev", "--tunnel"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    assert "pywa-cloud-cli" in capsys.readouterr().out
+
+
+def test_non_cloud_commands_do_not_import_the_cloud_cli(monkeypatch, tmp_path):
+    def boom():
+        raise AssertionError("the cloud CLI must not be imported for this command")
+
+    monkeypatch.setattr(cli, "_import_cloud_cli", boom)
+    monkeypatch.setattr(sys, "argv", ["pywa", "new", "-o", str(tmp_path / "bot")])
+    cli.main()
+    assert (tmp_path / "bot" / "main.py").exists()
+
+
+def test_broken_cloud_cli_install_shows_its_real_error(monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "pywa_cloud_cli":
+            raise ModuleNotFoundError("No module named 'websockets'", name="websockets")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.delitem(sys.modules, "pywa_cloud_cli", raising=False)
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    monkeypatch.setattr(sys, "argv", ["pywa", "deploy"])
+    with pytest.raises(ModuleNotFoundError, match="websockets"):
+        cli.main()
+
+
+def test_help_lists_the_cloud_commands_without_importing_the_cloud_cli(
+    monkeypatch, capsys
+):
+    def boom():
+        raise AssertionError("the cloud CLI must not be imported for --help")
+
+    monkeypatch.setattr(cli, "_import_cloud_cli", boom)
+    monkeypatch.setattr(sys, "argv", ["pywa", "--help"])
+    with pytest.raises(SystemExit):
+        cli.main()
+    out = capsys.readouterr().out
+    for name in ("cloud", "login", "logout", "whoami", "deploy"):
+        assert name in out
+
+
+def test_bare_cloud_command_shows_the_cloud_help(monkeypatch, capsys):
+    import types
+
+    def register(subparsers):
+        p = subparsers.add_parser("cloud")
+        p.add_subparsers(dest="cloud_command", required=True).add_parser("status")
+        return p
+
+    fake = types.SimpleNamespace(
+        register=register,
+        register_shallow=lambda sp, names: None,
+        dispatch=lambda a: None,
+    )
+    monkeypatch.setitem(sys.modules, "pywa_cloud_cli", fake)
+    monkeypatch.setattr(sys, "argv", ["pywa", "cloud"])
+    with pytest.raises(SystemExit) as e:
+        cli.main()
+    assert e.value.code == 0
+    assert "status" in capsys.readouterr().out
+
+
+def test_bare_pywa_shows_the_help(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["pywa"])
+    cli.main()
+    out = capsys.readouterr().out
+    assert "usage: pywa" in out and "Examples:" in out
+
+
+# ==========================================
+# Starters ship their own tests: run them in the repo's environment
+# ==========================================
+
+STARTER_DIRS = sorted(
+    d.parent for d in EXAMPLES_DIR.glob("*/tests") if (d.parent / "main.py").exists()
+)
+
+
+@pytest.mark.parametrize("starter", STARTER_DIRS, ids=lambda p: p.name)
+def test_starter_test_suite_passes(starter, tmp_path):
+    import subprocess
+
+    work = tmp_path / starter.name
+    shutil.copytree(starter, work, ignore=shutil.ignore_patterns("__pycache__", "data"))
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "TMPDIR": str(tmp_path)}
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-1000:]

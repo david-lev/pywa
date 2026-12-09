@@ -1,0 +1,9 @@
+[project]
+name = "08-business-profile-manager"
+version = "0.1.0"
+description = "A WhatsApp admin console: validated profile edits with a confirm step, audit trail, commerce settings, phone health and proactive account alerts."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server]",
+    "python-dotenv",
+]

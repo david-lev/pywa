@@ -1,0 +1,13 @@
+[project]
+name = "ai-assistant"
+version = "0.1.0"
+description = "A WhatsApp support assistant backed by any OpenAI-compatible LLM: SQLite memory, tool calling, rate limiting and human handoff."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server]",
+    "python-dotenv",
+    "httpx",
+]
+
+[dependency-groups]
+dev = ["pytest"]

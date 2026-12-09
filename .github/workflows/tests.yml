@@ -23,11 +23,12 @@ jobs:
           - { os: ubuntu-latest, python-version: '3.12' }
           - { os: ubuntu-latest, python-version: '3.13' }
           - { os: ubuntu-latest, python-version: '3.14' }
+          - { os: ubuntu-latest, python-version: '3.15' }
           # Min/max Python only on macOS/Windows, to catch OS-specific issues.
           - { os: macos-latest, python-version: '3.10' }
-          - { os: macos-latest, python-version: '3.14' }
+          - { os: macos-latest, python-version: '3.15' }
           - { os: windows-latest, python-version: '3.10' }
-          - { os: windows-latest, python-version: '3.14' }
+          - { os: windows-latest, python-version: '3.15' }
 
     steps:
       - uses: actions/checkout@v6

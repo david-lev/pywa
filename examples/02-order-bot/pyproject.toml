@@ -1,0 +1,9 @@
+[project]
+name = "02-order-bot"
+version = "0.1.0"
+description = "Browse a menu, edit a cart in place and check out, using typed CallbackData, trackers and proactive order updates."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server]",
+    "python-dotenv",
+]
