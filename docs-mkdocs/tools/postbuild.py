@@ -146,8 +146,10 @@ def write_anchor_aliases(site: Path) -> int:
 
 
 _TEXT = re.compile(r">([^<]*)<")
+# Browsers accept `</script >` and `</script foo>` as end tags, so the closing tags allow anything up to the `>`.
 _PROTECTED = re.compile(
-    r"(<script.*?</script>|<style.*?</style>)", re.DOTALL | re.IGNORECASE
+    r"(<script\b.*?</script\b[^>]*>|<style\b.*?</style\b[^>]*>)",
+    re.DOTALL | re.IGNORECASE,
 )
 
 
