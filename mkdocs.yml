@@ -82,7 +82,8 @@ markdown_extensions:
     base_path:
     - .
     check_paths: true
-- pymdownx.tabbed
+- pymdownx.tabbed:
+    alternate_style: true
 - pymdownx.emoji
 extra:
   analytics:
@@ -180,6 +181,12 @@ nav:
   - Call Types: content/calls/types.md
 - 💡 Examples:
   - 💡 Examples: content/examples/index.md
+  - 🤖 AI Assistant: content/examples/ai-assistant.md
+  - 🎧 Support Desk: content/examples/support-desk.md
+  - 📅 Appointment Booking: content/examples/appointment-booking.md
+  - 🔔 Notification Service: content/examples/notification-service.md
+  - 📣 Campaigns: content/examples/campaigns.md
+  - 📖 Recipes: content/examples/recipes.md
   - Template Examples: content/examples/template.md
   - Flows Examples: content/examples/flows.md
   - 🤖 Demo Bots: content/examples/demo-bots.md

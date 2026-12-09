@@ -6,5 +6,9 @@
 "full-async-support": "async",
 "account-resource-management": "a-quick-tour",
 "partners-tech-providers": "a-quick-tour"
+},
+"/content/examples/": {
+"full-example-bots": "starters",
+"code-recipes": "code-snippets"
 }
 }
