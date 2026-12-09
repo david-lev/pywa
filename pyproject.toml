@@ -90,6 +90,7 @@ dev = [
     "pywa-cloud-cli>=0.1.2",
     "uvicorn[standard]>=0.25.0",
     "tomli>=2.0; python_version<'3.11'",
+    "tzdata; sys_platform == 'win32'",  # the starters in `examples/` use `zoneinfo`
 ]
 docs = [
     "zensical==0.0.73; python_version>='3.11'",
@@ -141,6 +142,11 @@ include = ["pywa_async/**"]
 
 [tool.ty.overrides.rules]
 invalid-method-override = "ignore"
+
+[tool.pytest.ini_options]
+# The starters in `examples/` have their own `tests/` with modules named `config`, `db` and `main`, which
+# collide when collected in one process: `tests/test_cli.py` runs each of them in its own subprocess.
+testpaths = ["tests"]
 
 [tool.coverage.run]
 include = ["pywa/*", "pywa_async/*"]

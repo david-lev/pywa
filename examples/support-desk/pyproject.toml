@@ -6,6 +6,7 @@ requires-python = ">=3.10"
 dependencies = [
     "pywa[server]",
     "python-dotenv",
+    "tzdata",  # Windows has no time zone database
 ]
 
 [dependency-groups]
