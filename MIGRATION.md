@@ -428,7 +428,7 @@ def on_private_message(_: WhatsApp, msg: types.Message):
 ### Migration steps
 
 1. Update all template usage to the new
-   system ([docs here](https://pywa.readthedocs.io/en/latest/content/templates/overview.html)).
+   system ([docs here](https://pywa.readthedocs.io/en/latest/content/templates/)).
 
 ```python
 ########################## OLD CODE ##########################
