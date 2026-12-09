@@ -4,26 +4,41 @@
 > for pywa's example gallery. It's meant as a learning reference, not vetted
 > production code — please read through it before running it.
 
-**Feature focus:** [`pywa` handlers](https://pywa.readthedocs.io/en/latest/content/handlers/overview.html) —
-registering several handlers for the same update type and controlling how they interact.
+**Feature focus:** [`pywa` handlers](https://pywa.readthedocs.io/en/latest/content/handlers/) —
+how several handlers cooperate, and how to organise a bot into modules.
 
-Customers open tickets with `/ticket <description>`; staff numbers close them with
-`/close <ticket_id>`. The interesting part isn't the ticketing logic — it's how the handlers are
-wired together.
+Customers open tickets with `/ticket <description>`; staff get a notification with **Claim** /
+**Close** buttons, chat with the customer through the bot, and the customer rates the service
+afterwards. The interesting part is how the handlers are wired together.
+
+## Layout
+
+```
+main.py             # creates the client, loads the handler modules
+config.py           # env settings + shared filters (`is_staff`)
+store.py            # tickets + typed CallbackData (TicketAction, Rating)
+handlers/audit.py     # priority 100: middleware that logs, enriches, then continues
+handlers/staff.py     # claim/close buttons, /tickets, /say, /maintenance on|off
+handlers/customer.py  # /ticket, relay to the agent, rating, fallback
+```
 
 ## What it demonstrates
 
-- `priority=` — `audit_log` runs before anything else on every message
-- `continue_handling=True` (client-wide) — lets multiple matching handlers run per update instead
-  of only the first match, so the audit log always runs alongside the "real" handler
-- `msg.stop_handling()` — used inside `open_ticket`/`close_ticket` to opt back out of that fan-out
-  once they've fully handled the update, so the generic `fallback` handler doesn't also fire
-- `@wa.on_edited_message` / `@wa.on_deleted_message` alongside `@wa.on_message`
+- Handlers split across modules, each with a `register(wa)` function, so `main.py` stays tiny
+  (with the sync client you can use `handlers_modules=[...]` and class-level decorators instead)
+- `priority=`: audit (100) → maintenance (50) → commands (10) → relay (5) → fallback (0)
+- **Middleware pattern**: `audit_and_enrich` runs first, looks up the customer's open ticket, puts it in
+  `msg.shared_data`, and calls `msg.continue_handling()` so the real handler still runs
+- `msg.stop_handling()` in the maintenance handler so no other handler answers
+- A filter that reads runtime state: staff toggle maintenance mode with `/maintenance on|off`, no handler juggling
+- `types.CallbackData` + `factory=` for the claim/close buttons and the 1-5 rating list
+- `on_edited_message` / `on_deleted_message` alongside `on_message`
 
 ## Prerequisites
 
 - Python 3.10+
 - A Meta App with the WhatsApp product added
+- Two WhatsApp numbers to try it (one acts as staff, one as the customer)
 
 ## Setup
 
@@ -31,7 +46,7 @@ wired together.
 cd examples/07-helpdesk-ticket-bot
 uv sync && source .venv/bin/activate
 cp .env.example .env
-# edit .env with your credentials (STAFF_NUMBERS is your own WhatsApp ID, for testing /close)
+# edit .env: set STAFF_IDS to the number of your "agent" phone
 ```
 
 ## Run
@@ -42,21 +57,18 @@ pywa dev
 
 ## Try it
 
-1. Send `/ticket My printer isn't working` → a ticket ID is created (watch the terminal: the
-   audit log line prints *and* the ticket confirmation is sent — both handlers ran).
-2. From a number listed in `STAFF_NUMBERS`, send `/close T0001` (using the ticket ID from step 1)
-   → the ticket closes and the original customer is notified.
-3. Send any other text → the generic fallback responds (only when nothing more specific matched
-   and stopped propagation first).
-4. Edit or delete a message you sent to the bot → watch the terminal for the edit/delete audit
-   lines.
+1. From the customer phone: `/ticket My printer isn't working` → ticket confirmation; the staff phone gets a notification with buttons.
+2. Staff taps **Claim** → the customer is told an agent picked it up.
+3. Customer sends more text → it is added to the ticket and forwarded to the agent. Agent answers with `/say T0001 <text>`.
+4. Staff: `/tickets` lists the queue; `/maintenance on` makes customers get a maintenance notice, `/maintenance off` restores normal handling.
+5. Staff taps **Close** → the customer gets a 1-5 star list to rate the service.
+6. Edit or delete a message you sent → watch the terminal for the audit lines.
 
 ## Notes
 
-`TICKETS` is an in-memory dict for clarity — replace it with a real ticketing system/database in
-production. `continue_handling=True` is a deliberate, non-default choice made here purely to
-demonstrate the interaction between it and `stop_handling()`; most bots are fine with the default
-(`False`, only the first matching handler runs).
+Tickets are an in-memory `TicketStore` for clarity — replace it with a real database or ticketing
+system. `continue_handling()` and `stop_handling()` work by raising, so nothing after them runs and a
+bare `except Exception` around them would swallow them.
 
 ## Async / sync
 

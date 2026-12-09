@@ -1,0 +1,10 @@
+services:
+  bot:
+    build: .
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes:
+      - campaign-data:/app/data   # the SQLite database survives restarts and redeploys
+    restart: unless-stopped
+volumes:
+  campaign-data:

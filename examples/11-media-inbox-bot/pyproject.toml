@@ -1,7 +1,7 @@
 [project]
 name = "11-media-inbox-bot"
 version = "0.1.0"
-description = "Download inbound images/video/audio/documents to disk, and send outbound media straight from a URL."
+description = "A media inbox: one handler for all media, safe storage, SHA-256 de-duplication, size limits, /inbox, /get and cached media-ID reuse."
 requires-python = ">=3.10"
 dependencies = [
     "pywa[server]",

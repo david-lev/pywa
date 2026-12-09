@@ -1,0 +1,12 @@
+[project]
+name = "campaigns"
+version = "0.1.0"
+description = "WhatsApp broadcast campaigns done responsibly: consent-only imports, frozen audiences, paced and resumable sends, delivery reports and honoring every opt-out."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server]",
+    "python-dotenv",
+]
+
+[dependency-groups]
+dev = ["pytest"]

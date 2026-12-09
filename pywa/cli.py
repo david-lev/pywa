@@ -414,13 +414,19 @@ of a page URL with `/index.md`, the API reference included).
 
 ## Start from an example
 
-Twelve example bots are published in the pywa repo. Before writing a feature from scratch, list them with
+Example projects are published in the pywa repo. Before writing a feature from scratch, list them with
 `uv run pywa new examples` and download the closest one from GitHub (needs network) with
-`uv run pywa new examples <slug> -o /tmp/ref` (add `--async` for the async flavor). It lands in `/tmp/ref/<slug>/`; read its `main.py`:
-filters `01-message-router`, buttons/lists/media `02-order-bot`, delivery statuses `03-delivery-tracker`, templates
-`04-otp-verification`, Flows `05-loan-application-flow`, listeners `06-onboarding-survey`, handlers across modules
-`07-helpdesk-ticket-bot`, business profile `08-business-profile-manager`, calls `09-call-center-bot`, groups
-`10-community-group-manager`, media `11-media-inbox-bot`, your own FastAPI app `12-existing-app-integration`.
+`uv run pywa new examples <slug> -o /tmp/ref` (add `--async` for the async flavor). It lands in `/tmp/ref/<slug>/`; read its `main.py`.
+
+Starters are production-style projects (SQLite, tests, Dockerfile; async only): an LLM assistant `ai-assistant`, human
+handoff `support-desk`, Flows with real availability `appointment-booking`, an HTTP API that sends templates
+`notification-service`, broadcasts with consent `campaigns`.
+
+Recipes show one feature each: filters `01-message-router`, buttons/lists/media `02-order-bot`, delivery statuses
+`03-delivery-tracker`, templates `04-otp-verification`, Flows `05-loan-application-flow`, listeners
+`06-onboarding-survey`, handlers across modules `07-helpdesk-ticket-bot`, business profile `08-business-profile-manager`,
+calls `09-call-center-bot`, groups `10-community-group-manager`, media `11-media-inbox-bot`, your own FastAPI app
+`12-existing-app-integration`.
 
 ## Two packages: `pywa` (sync) and `pywa_async` (async)
 
@@ -670,15 +676,26 @@ def _fetch_examples_manifest(ref: str) -> list[dict]:
 
 
 def list_examples(ref: str) -> None:
-    """Print all available example bots, fetched from the examples.json manifest on GitHub."""
+    """Print all available examples, fetched from the examples.json manifest on GitHub.
+
+    Starters (production-style projects) come first, then recipes (one pywa feature each).
+    """
     examples = _fetch_examples_manifest(ref)
     print(f"\n📚 Available pywa examples ({ref}):")
-    print("-" * 40)
-    for example in examples:
-        print(f"{example['emoji']}  {example['slug']} — {example['title']}")
-        print(f"    feature: {example['feature']}")
-        print(f"    {example['description']}")
-        print()
+    for kind, heading in (
+        ("starter", "Starters: production-style projects (async)"),
+        ("recipe", "Recipes: one pywa feature each"),
+    ):
+        group = [e for e in examples if e.get("kind", "recipe") == kind]
+        if not group:
+            continue
+        print(f"\n{heading}")
+        print("-" * 40)
+        for example in group:
+            print(f"{example['emoji']}  {example['slug']} — {example['title']}")
+            print(f"    feature: {example['feature']}")
+            print(f"    {example['description']}")
+            print()
     print("Download one with: pywa new examples <slug> [--async] [-o ./path]")
 
 
@@ -692,10 +709,15 @@ def download_example(
     downloaded `.py` file is converted to synchronous `pywa` code with `async_code_to_sync`.
     """
     examples = _fetch_examples_manifest(ref)
-    if name not in {example["slug"] for example in examples}:
+    by_slug = {example["slug"]: example for example in examples}
+    if name not in by_slug:
         raise PywaCLIException(
             f"Unknown example {name!r}. Run `pywa new examples` to see the available examples."
         )
+    if by_slug[name].get("async_only") and not is_async:
+        # Starters rely on async libraries and `asyncio`, which the text-based sync conversion can't translate.
+        print(f"ℹ️  {name!r} is async-only: downloading the async version.")
+        is_async = True
 
     tree_url = f"{GITHUB_API_BASE}/{GITHUB_REPO}/git/trees/{ref}?recursive=1"
     try:
@@ -1112,7 +1134,7 @@ def main() -> None:
     examples_parser = new_subparsers.add_parser(
         "examples",
         parents=[new_common_parser],
-        help="Browse and download the official pywa example bots from GitHub",
+        help="Browse and download the official pywa starters and recipes from GitHub",
         description=(
             "List the official pywa example bots, or download one into a local directory. "
             "Every example is fetched from https://github.com/david-lev/pywa/tree/master/examples."
@@ -1120,7 +1142,8 @@ def main() -> None:
         epilog=(
             "Examples:\n"
             "  pywa new examples                                # List all available examples\n"
-            "  pywa new examples 01-message-router               # Download it (sync) into ./01-message-router\n"
+            "  pywa new examples ai-assistant                    # Download a starter (async) into ./ai-assistant\n"
+            "  pywa new examples 01-message-router               # Download a recipe (sync) into ./01-message-router\n"
             "  pywa new examples 01-message-router --async       # Download the async version\n"
             "  pywa new examples 01-message-router -o ./my-bot   # Download into a specific directory\n"
         ),

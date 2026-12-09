@@ -1,7 +1,7 @@
 [project]
 name = "03-delivery-tracker"
 version = "0.1.0"
-description = "Track sent/delivered/read/failed message statuses and react to callback-button confirmations."
+description = "Track a notification's delivery with a typed tracker: forward-only sent/delivered/read state, two-tier failure handling and typed buttons."
 requires-python = ">=3.10"
 dependencies = [
     "pywa[server]",

@@ -70,12 +70,24 @@ loan_details_screen = Screen(
                     DataSource(id="other", title="Other"),
                 ],
             ),
+            term_months := Dropdown(
+                name="term_months",
+                label="Repayment term",
+                required=True,
+                data_source=[
+                    DataSource(id="12", title="12 months"),
+                    DataSource(id="24", title="24 months"),
+                    DataSource(id="36", title="36 months"),
+                    DataSource(id="48", title="48 months"),
+                ],
+            ),
             Footer(
                 label="Continue",
                 on_click_action=DataExchangeAction(
                     payload={
                         "loan_amount": loan_amount.ref,
                         "loan_purpose": loan_purpose.ref,
+                        "term_months": term_months.ref,
                     },
                 ),
             ),
@@ -92,7 +104,7 @@ review_screen = Screen(
         summary := ScreenData(
             key="summary",
             example="Applicant: Jane Doe\nLoan amount: $10,000.00\nPurpose: home\n"
-            "Estimated monthly payment (24 mo): $416.67",
+            "Term: 24 months\nAPR: 5.5%\nEstimated monthly payment: $440.96",
         ),
     ],
     layout=Layout(

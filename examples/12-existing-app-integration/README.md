@@ -4,7 +4,7 @@
 > for pywa's example gallery. It's meant as a learning reference, not vetted
 > production code — please read through it before running it.
 
-**Feature focus:** the [`WhatsApp` client](https://pywa.readthedocs.io/en/latest/content/client/overview.html)'s
+**Feature focus:** the [`WhatsApp` client](https://pywa.readthedocs.io/en/latest/content/client/)'s
 `server=` parameter — attaching pywa's webhook to an app you already own, instead of letting pywa
 create and manage its own server.
 
@@ -18,6 +18,12 @@ WhatsApp bot is one feature bolted onto an existing product API.
 - `WhatsApp(server=app, ...)` — attach to an existing Flask/FastAPI app instead of a pywa-managed one
 - `webhook_endpoint="/webhook/whatsapp"` — required here, since the app already uses `/` for its
   own route and pywa's default webhook path is also `/`
+- `verify_token` + `app_secret`: pywa answers Meta's verification handshake and rejects any webhook
+  with a bad signature, on *your* app's route
+- **Two-way integration**: your own REST route (`POST /orders/{id}/ship`, protected by an API key) sends
+  a WhatsApp message through the same `wa` client, and a button tap in WhatsApp updates the same order
+  your REST routes read — one process, one data model
+- WhatsApp errors mapped to a proper HTTP `502` instead of a `500`
 - Why `pywa dev`/`pywa run` refuse to run this file (see below) and what to use instead
 
 ## Prerequisites
@@ -53,9 +59,14 @@ other example, or run this one on your own host.
 
 ## Try it
 
+Set `PRODUCT_API_KEY`, `PYWA_VERIFY_TOKEN` and `DEMO_CUSTOMER_PHONE` (your own WhatsApp number) in `.env`, then:
+
 - `curl http://localhost:8000/health` → your own route, unrelated to WhatsApp, works as normal.
-- Send the bot a text message on WhatsApp → it echoes it back, handled through
-  `/webhook/whatsapp` on the same app and port.
+- `curl -X POST http://localhost:8000/orders/1001/ship -H "X-API-Key: $PRODUCT_API_KEY"` → your product API
+  sends you a WhatsApp message with a "Got it" button. Tap it, then `curl` `GET /orders/1001` (same header):
+  the status is now `delivered`.
+- Send `/order 1001` on WhatsApp → the bot reads the same order data.
+- Register `https://<your-host>/webhook/whatsapp` as the webhook in the Meta dashboard, with your `PYWA_VERIFY_TOKEN`.
 
 ## Async / sync
 

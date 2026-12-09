@@ -1,7 +1,7 @@
 [project]
 name = "06-onboarding-survey"
 version = "0.1.0"
-description = "A linear onboarding survey built with wait_for_reply/wait_for_click/wait_for_selection instead of separate handlers."
+description = "A data-driven onboarding survey with validation, /cancel, review-and-edit and timeouts, built on wait_for_* listeners."
 requires-python = ">=3.10"
 dependencies = [
     "pywa[server]",

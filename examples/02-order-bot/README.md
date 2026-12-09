@@ -4,19 +4,24 @@
 > for pywa's example gallery. It's meant as a learning reference, not vetted
 > production code — please read through it before running it.
 
-**Feature focus:** [`pywa.types`](https://pywa.readthedocs.io/en/latest/content/types/overview.html) —
-interactive keyboards (`SectionList`, `Button`, `URLButton`) and media replies.
+**Feature focus:** [`pywa.types`](https://pywa.readthedocs.io/en/latest/content/types/) —
+interactive keyboards (`SectionList`, `Button`, `URLButton`), typed callback data and trackers.
 
-A restaurant ordering bot: browse a categorized menu, tap items to see details and photos, add
-them to a cart, and check out — all without leaving WhatsApp.
+A restaurant ordering bot: browse a categorized menu, add items, adjust quantities in place, check
+out, and get live "preparing → ready" updates — all without leaving WhatsApp.
 
 ## What it demonstrates
 
-- `types.SectionList` / `types.Section` / `types.SectionRow` to present a categorized menu
-- `types.Button` quick-reply buttons to drive a stateful cart (add / view / clear / checkout)
-- `types.URLButton` on the checkout confirmation (opens an order-tracking page)
-- Replying with an image (`sel.reply_image(...)`) for menu items that have a photo
-- `on_callback_selection` (list row tapped) vs `on_callback_button` (quick-reply button tapped)
+- `types.CallbackData` dataclasses (`OpenItem`, `Change`, `CartAction`) instead of hand-parsed
+  `"cart:add:soup"` strings; handlers receive typed objects (`clb.data.item_id`) via `factory=`
+- Filtering on typed fields (`filters.new(lambda _, clb: clb.data.op is op)`) — filters run *after*
+  the factory converts the data
+- `types.SectionList` / `Section` / `SectionRow` for the menu, `types.Button` for the cart, `types.URLButton` on checkout
+- In-place cart editing (➕/➖) with `react()` feedback
+- `tracker=OrderRef(...)` on a sent message: the same typed object comes back on its `MessageStatus`
+  updates (`on_message_status(..., factory=OrderRef)`), so receipts map to orders with no message-ID bookkeeping
+- Proactive status messages: a kitchen `/advance <order>` command pushes "preparing" / "ready" to the customer outside any customer-initiated handler
+- An `on_message_status(filters.failed)` handler: some failures (e.g. the 24 h window closing) only arrive asynchronously
 
 ## Prerequisites
 
@@ -40,10 +45,12 @@ pywa dev
 
 ## Try it
 
-1. Send `menu` (or `hi`) → a section list of categories/items appears.
-2. Tap an item → its details (and photo, for mains) are shown with "Add to cart" / "View cart".
-3. Tap "Add to cart" a few times, then "View cart" to see the running total.
-4. Tap "Checkout" → order confirmation with a "Track your order" link button.
+1. Send `/menu` → a section list of categories/items appears.
+2. Tap an item → its details (and photo, for mains) with "Add to cart" / "View cart".
+3. Tap "Add to cart", then "One more" / "One less" to change the quantity.
+4. `/cart` → review, then "Checkout" → confirmation with a "Track online" button.
+5. Play the kitchen: `/advance 1001` (the order number from step 4) → you get "preparing"; again → "ready". `/status` lists your orders.
+   By default anyone may `/advance`; set `KITCHEN_IDS` to restrict it.
 
 ## Notes
 

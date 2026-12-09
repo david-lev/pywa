@@ -4,20 +4,22 @@
 > for pywa's example gallery. It's meant as a learning reference, not vetted
 > production code — please read through it before running it.
 
-**Feature focus:** [`pywa` updates](https://pywa.readthedocs.io/en/latest/content/updates/overview.html) —
+**Feature focus:** [`pywa` updates](https://pywa.readthedocs.io/en/latest/content/updates/) —
 specifically `MessageStatus` (sent/delivered/read/failed) paired with callback buttons, so you
 know exactly what happened to an outbound notification instead of firing it and hoping for the best.
 
 ## What it demonstrates
 
-- `@wa.on_message_status` with `filters.sent` / `filters.delivered` / `filters.read` / `filters.failed`
-- `filters.failed_with(...)` to react specifically to `errors.MessageUndeliverable` /
-  `errors.ReEngagementMessage` (e.g. the customer's 24h service window closed) and fall back to a
-  human channel
-- The `tracker` parameter on `send_message(...)` to correlate a later `MessageStatus` update back
-  to the order it belongs to
-- `@wa.on_callback_button` for the "Confirm receipt" / "Report an issue" buttons attached to the
-  notification itself
+- A **typed tracker**: `send_message(..., tracker=OrderRef(order_id))` plus
+  `on_message_status(..., factory=OrderRef)` hands every status handler the exact object back
+- **Forward-only state**: statuses can be duplicated or arrive out of order, so `Order.advance()` only
+  accepts progress (pending → sent → delivered → read)
+- `filters.sent | filters.delivered | filters.read` in one handler, and `filters.failed_with(...)` for
+  `errors.MessageUndeliverable` / `errors.ReEngagementMessage` (e.g. the 24 h window closed) with a
+  generic `filters.failed` fallback
+- Handling failures that are raised synchronously (`errors.WhatsAppError`) *and* ones that only arrive
+  later as a failed status
+- `CallbackData` + `factory=` for the "Confirm receipt" / "Report an issue" buttons
 
 ## Prerequisites
 
@@ -41,15 +43,12 @@ pywa dev
 
 ## Try it
 
-1. From your own WhatsApp, send `/ship A1234` to the bot's number — this simulates your backend
-   notifying you that order `A1234` shipped.
-2. Watch the terminal logs: `on_sent` → `on_delivered` → `on_read` fire as WhatsApp reports each
-   stage back to your webhook.
-3. Tap "✅ Confirm receipt" or "⚠️ Report an issue" on the notification to see the callback-button
-   handlers respond (and, if `STAFF_NUMBER` is set, alert a human).
-4. To see the failure path, set `STAFF_NUMBER` and send `/ship` to a number outside your allowed
-   test list, or one that hasn't messaged you in the last 24h — WhatsApp will report the send as
-   failed and `on_undeliverable` will alert the staff number.
+1. Send `/ship` (or `/ship A1234`) to the bot's number — this simulates your backend notifying you
+   that an order shipped.
+2. Send `/orders` a few times: the order moves ⏳ → ✔️ → ✔️✔️ → 🔵 as WhatsApp reports each stage.
+3. Tap "✅ Confirm receipt" or "⚠️ Report an issue" on the notification (the latter alerts `STAFF_NUMBER`).
+4. To see the failure path, set `STAFF_NUMBER` and notify a number that hasn't messaged you in the last
+   24 h — WhatsApp reports the send as failed and `on_undeliverable` alerts the staff number.
 
 ## Notes
 

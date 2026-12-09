@@ -207,7 +207,7 @@ pywa new --async -o ./my_new_bot
 
 ### Browsing and Downloading Example Bots
 
-Beyond the minimal echo-bot template, Pywa ships a gallery of complete, ready-to-run example bots (order taking, OTP verification, WhatsApp Flows, calls, groups, and more) in the [examples](https://github.com/david-lev/pywa/tree/master/examples) directory of the repository. Use `pywa new examples` to browse and download them without cloning the repo yourself.
+Beyond the minimal echo-bot template, Pywa ships complete, ready-to-run projects: production-style **starters** (an AI assistant, a support desk with human handoff, appointment booking, a notification service, broadcast campaigns) and small **recipes** that each show one feature (filters, listeners, OTP, Flows, calls, groups, and more) in the [examples](https://github.com/david-lev/pywa/tree/master/examples) directory of the repository. Use `pywa new examples` to browse and download them without cloning the repo yourself.
 
 
 ```bash
@@ -223,11 +223,12 @@ pywa new examples
 ```
 
 
-Pass a slug to download that example (as a synchronous `pywa` bot by default) into `./<name>`:
+Pass a slug to download that example into `./<name>`. Recipes are converted to synchronous `pywa` by default; starters are async-only and always downloaded as `pywa_async`:
 
 
 ```bash
-pywa new examples 02-order-bot
+pywa new examples ai-assistant
+pywa new examples 02-order-bot      # a recipe
 ```
 
 

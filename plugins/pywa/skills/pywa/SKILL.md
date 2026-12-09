@@ -25,11 +25,15 @@ uvx pywa new -o my-bot --async        # scaffold an echo-bot project (drop --asy
 uv run pywa new examples              # lists the complete example bots; `... examples <slug>` downloads one
 ```
 
-Read the closest example before writing a feature from scratch: filters `01-message-router`, buttons/lists/media
-`02-order-bot`, statuses `03-delivery-tracker`, templates `04-otp-verification`, Flows `05-loan-application-flow`,
-listeners `06-onboarding-survey`, handlers across modules `07-helpdesk-ticket-bot`, calls `09-call-center-bot`, groups
-`08-business-profile-manager` for the business profile, `10-community-group-manager`, media `11-media-inbox-bot`, your own
-FastAPI app `12-existing-app-integration`. The examples are downloaded from GitHub, so this needs network access.
+Read the closest example before writing a feature from scratch. **Starters** are production-style projects (SQLite,
+tests, Dockerfile; async only): an LLM assistant `ai-assistant`, human handoff `support-desk`, Flows with real
+availability `appointment-booking`, an HTTP API that sends templates `notification-service`, broadcasts with consent
+`campaigns`. **Recipes** show one feature each: filters `01-message-router`, buttons/lists/media `02-order-bot`,
+statuses `03-delivery-tracker`, templates `04-otp-verification`, Flows `05-loan-application-flow`, listeners
+`06-onboarding-survey`, handlers across modules `07-helpdesk-ticket-bot`, business profile
+`08-business-profile-manager`, calls `09-call-center-bot`, groups `10-community-group-manager`, media
+`11-media-inbox-bot`, your own FastAPI app `12-existing-app-integration`. The examples are downloaded from GitHub, so
+this needs network access.
 
 Credentials come from the Meta app (WhatsApp > API Setup): `PYWA_PHONE_ID`, `PYWA_TOKEN`; the app secret is in App settings > Basic. Never commit them.
 A temporary token lasts 24 hours; use a system-user token for anything permanent. A Meta test number can message at

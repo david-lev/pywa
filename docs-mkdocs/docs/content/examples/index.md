@@ -8,13 +8,13 @@ Welcome to the examples gallery! Here you can find practical code recipes and co
 
 ## 🤖 Full Example Bots
 
-Looking for something more complete than a code snippet? Pywa ships a gallery of full, ready-to-run example bots — order taking, OTP verification, WhatsApp Flows, calls, groups, and more — in the [examples](https://github.com/david-lev/pywa/tree/master/examples) directory of the repository. Browse and download them straight from the CLI, no cloning required:
+Looking for something more complete than a code snippet? Pywa ships production-style **starters** (an AI assistant, a support desk with human handoff, appointment booking, a notification service, broadcast campaigns — each with SQLite, tests and a Dockerfile) and small **recipes** that each show a single feature (filters, listeners, OTP, Flows, calls, groups, and more) in the [examples](https://github.com/david-lev/pywa/tree/master/examples) directory of the repository. Browse and download them straight from the CLI, no cloning required:
 
 
 ```bash
 pywa new                            # Generate a basic echo-bot template
 pywa new examples                   # List the official example bots
-pywa new examples 02-order-bot      # Download one — ready to run with `pywa dev`
+pywa new examples ai-assistant      # Download a starter — tests, Dockerfile and SQLite included
 ```
 
 

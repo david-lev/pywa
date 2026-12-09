@@ -36,6 +36,13 @@ handling calls — so you can focus on building your bot, not wrestling with the
 pip install -U "pywa[server]"    # Python 3.10+, includes the webhook server and the CLI
 ```
 
+<p align="center">
+  <a href="https://pywa.readthedocs.io">Docs</a> ·
+  <a href="https://pywa.readthedocs.io/en/latest/content/getting-started/">Get started</a> ·
+  <a href="https://github.com/david-lev/pywa/tree/master/examples">Examples</a> ·
+  <a href="https://t.me/pywachat">Community</a>
+</p>
+
 <details>
 <summary>Other install options, and using a coding agent</summary>
 
@@ -147,13 +154,15 @@ def echo(_: WhatsApp, msg: types.Message):
 </details>
 
 Don't want to start from scratch? `pywa new` scaffolds a working project, and `pywa new examples` lets you
-browse and download a full, ready-to-run bot (order taking, OTP verification, WhatsApp Flows, calls, and more —
-see the [CLI guide](https://pywa.readthedocs.io/en/latest/content/cli.html#browsing-and-downloading-example-bots) for the full list):
+browse and download a full, ready-to-run project: production-style **starters** (an AI assistant, a support desk with
+human handoff, appointment booking with Flows, a notification service, broadcast campaigns) and small **recipes** for
+single features (filters, listeners, OTP templates, calls, groups, and more —
+see the [CLI guide](https://pywa.readthedocs.io/en/latest/content/cli/#browsing-and-downloading-example-bots) for the full list):
 
 ```bash
 pywa new                            # Generate a basic echo-bot template
 pywa new examples                   # List the official example bots
-pywa new examples 02-order-bot      # Download one — ready to run with `pywa dev`
+pywa new examples ai-assistant      # Download one — a starter with tests, Dockerfile and SQLite
 ```
 
 ---
@@ -235,7 +244,7 @@ async def hello(_: WhatsApp, msg: types.Message):
 
 ### Templates
 
-Create and send [WhatsApp message templates](https://pywa.readthedocs.io/en/latest/content/templates/overview.html) with
+Create and send [WhatsApp message templates](https://pywa.readthedocs.io/en/latest/content/templates/) with
 full parameter support:
 
 ```python
@@ -283,7 +292,7 @@ wa.send_template(
 
 ### Interactive Flows
 
-Build [WhatsApp Flows](https://pywa.readthedocs.io/en/latest/content/flows/overview.html) — multi-screen interactive
+Build [WhatsApp Flows](https://pywa.readthedocs.io/en/latest/content/flows/) — multi-screen interactive
 experiences — entirely in Python:
 
 ```python
@@ -379,7 +388,7 @@ wa.block_users(users=["9876543210"])
 blocked = wa.get_blocked_users()
 ```
 
-<blockquote>See the <a href="https://pywa.readthedocs.io/en/latest/content/client/overview.html">Client guide</a> for the full resource management API — templates, flows, media, QR codes, commerce, groups, calls, and more.</blockquote>
+<blockquote>See the <a href="https://pywa.readthedocs.io/en/latest/content/client/">Client guide</a> for the full resource management API — templates, flows, media, QR codes, commerce, groups, calls, and more.</blockquote>
 
 </details>
 
@@ -440,16 +449,16 @@ Full documentation is available at **[pywa.readthedocs.io](https://pywa.readthed
 
 | Topic                                                                                 | Description                                     |
 |:--------------------------------------------------------------------------------------|:------------------------------------------------|
-| [Getting Started](https://pywa.readthedocs.io/en/latest/content/getting-started.html) | Setup, first bot, and key concepts              |
-| [Client](https://pywa.readthedocs.io/en/latest/content/client/overview.html)          | Sending messages, media, and managing resources |
-| [Handlers](https://pywa.readthedocs.io/en/latest/content/handlers/overview.html)      | Decorators, filters, and webhook routing        |
-| [Listeners](https://pywa.readthedocs.io/en/latest/content/listeners/overview.html)    | Conversational flows and inline waiting         |
-| [Updates](https://pywa.readthedocs.io/en/latest/content/updates/overview.html)        | Message, callback, status, and system updates   |
-| [Filters](https://pywa.readthedocs.io/en/latest/content/filters/overview.html)        | Composable, reusable update filtering           |
-| [Templates](https://pywa.readthedocs.io/en/latest/content/templates/overview.html)    | Create, send, and manage message templates      |
-| [Flows](https://pywa.readthedocs.io/en/latest/content/flows/overview.html)            | Build interactive multi-screen flows            |
-| [Calls](https://pywa.readthedocs.io/en/latest/content/calls/overview.html)            | Handle voice call events                        |
-| [CLI](https://pywa.readthedocs.io/en/latest/content/cli.html)                         | Run, scaffold, download examples, send from the terminal |
+| [Getting Started](https://pywa.readthedocs.io/en/latest/content/getting-started/) | Setup, first bot, and key concepts              |
+| [Client](https://pywa.readthedocs.io/en/latest/content/client/)          | Sending messages, media, and managing resources |
+| [Handlers](https://pywa.readthedocs.io/en/latest/content/handlers/)      | Decorators, filters, and webhook routing        |
+| [Listeners](https://pywa.readthedocs.io/en/latest/content/listeners/)    | Conversational flows and inline waiting         |
+| [Updates](https://pywa.readthedocs.io/en/latest/content/updates/)        | Message, callback, status, and system updates   |
+| [Filters](https://pywa.readthedocs.io/en/latest/content/filters/)        | Composable, reusable update filtering           |
+| [Templates](https://pywa.readthedocs.io/en/latest/content/templates/)    | Create, send, and manage message templates      |
+| [Flows](https://pywa.readthedocs.io/en/latest/content/flows/)            | Build interactive multi-screen flows            |
+| [Calls](https://pywa.readthedocs.io/en/latest/content/calls/)            | Handle voice call events                        |
+| [CLI](https://pywa.readthedocs.io/en/latest/content/cli/)                         | Run, scaffold, download examples, send from the terminal |
 
 ---
 

@@ -1,7 +1,7 @@
 [project]
 name = "07-helpdesk-ticket-bot"
 version = "0.1.0"
-description = "Multiple handlers per update type, coordinated with priority, continue_handling and stop_handling()."
+description = "A modular helpdesk: middleware via priority, continue_handling and shared_data, a runtime maintenance switch read by a filter, claim/close buttons and ratings."
 requires-python = ">=3.10"
 dependencies = [
     "pywa[server]",

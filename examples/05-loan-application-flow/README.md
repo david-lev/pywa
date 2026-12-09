@@ -4,7 +4,7 @@
 > for pywa's example gallery. It's meant as a learning reference, not vetted
 > production code — please read through it before running it.
 
-**Feature focus:** [WhatsApp Flows](https://pywa.readthedocs.io/en/latest/content/flows/overview.html) —
+**Feature focus:** [WhatsApp Flows](https://pywa.readthedocs.io/en/latest/content/flows/) —
 rich, multi-screen forms rendered natively inside WhatsApp, with your server validating each step.
 
 Instead of a clunky back-and-forth chat, the applicant fills out a real form: personal details →
@@ -17,10 +17,12 @@ for loan applications, job applications, sign-ups, or any structured-data collec
   `Dropdown`, `Footer`
 - A dynamic flow: each screen's `Footer` uses `DataExchangeAction` to hand control back to your
   server via `@wa.on_flow_request(...).on_data_exchange(screen=...)`
-- Server-side validation with `error_message=` (e.g. rejecting an invalid email or out-of-range
-  loan amount without leaving the screen)
-- Computing a result server-side (estimated monthly payment) and injecting it into the next
+- Server-side validation with `error_message=` (a missing last name, an invalid email, an out-of-range
+  amount) without leaving the screen
+- A **business rule** only the server can apply: unemployed applicants are limited to $5,000
+- Computing a real **amortized quote** (APR by purpose, chosen term) and injecting it into the review
   screen with `ScreenData`
+- A typed `Application` dataclass per `flow_token` instead of loose dicts
 - Sending the flow with `types.FlowButton` and receiving the result with `@wa.on_flow_completion`
 - End-to-end encryption setup (`business_private_key` + `set_business_public_key`), required for
   all dynamic flows
@@ -69,9 +71,9 @@ pywa dev
 
 1. Send `/apply` to the bot.
 2. Tap "Start Application" → fill in your name, email and employment status.
-3. Enter a loan amount and purpose — try an invalid amount (e.g. `0` or `999999`) to see the
-   inline validation error.
-4. Review the computed estimated monthly payment, then tap "Submit Application".
+3. Enter a loan amount, purpose and term — try an invalid amount (e.g. `0` or `999999`), or choose
+   "Unemployed" earlier and ask for more than $5,000, to see the inline error.
+4. Review the computed quote (APR + monthly payment), then tap "Submit Application".
 5. The bot replies once it receives the flow completion.
 
 ## Notes

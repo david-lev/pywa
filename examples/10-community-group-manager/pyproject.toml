@@ -1,7 +1,7 @@
 [project]
 name = "10-community-group-manager"
 version = "0.1.0"
-description = "Create and manage WhatsApp groups, share invite links, and approve/reject join requests."
+description = "Manage WhatsApp groups: stateless join-request buttons, bulk approve, confirmed destructive actions and member-facing /rules in groups."
 requires-python = ">=3.10"
 dependencies = [
     "pywa[server]",

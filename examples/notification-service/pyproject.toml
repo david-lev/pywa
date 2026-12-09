@@ -1,0 +1,13 @@
+[project]
+name = "notification-service"
+version = "0.1.0"
+description = "A WhatsApp notification microservice: a small HTTP API your backend calls to send approved templates, with idempotency, an outbox, retries, delivery tracking and opt-out."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server,fastapi]",
+    "python-dotenv",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["pytest"]

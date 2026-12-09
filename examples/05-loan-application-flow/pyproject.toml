@@ -1,7 +1,7 @@
 [project]
 name = "05-loan-application-flow"
 version = "0.1.0"
-description = "A multi-screen WhatsApp Flow (personal info, loan details, review) with server-side validation."
+description = "A multi-screen WhatsApp Flow with server-side validation, an income-based business rule and a real amortized loan quote on the review screen."
 requires-python = ">=3.10"
 dependencies = [
     "pywa[server,cryptography]",

@@ -1,0 +1,12 @@
+[project]
+name = "support-desk"
+version = "0.1.0"
+description = "A shared WhatsApp inbox for your support team: customers talk to one number, agents answer from their own WhatsApp. Claiming, routing, media relay, 24h window, CSAT."
+requires-python = ">=3.10"
+dependencies = [
+    "pywa[server]",
+    "python-dotenv",
+]
+
+[dependency-groups]
+dev = ["pytest"]

@@ -1,7 +1,7 @@
 [project]
 name = "12-existing-app-integration"
 version = "0.1.0"
-description = "Attach pywa's webhook to an app you already own instead of letting pywa create and manage its own server."
+description = "Attach pywa to your own FastAPI app: your REST routes send WhatsApp messages and button taps update the same data, with signature checks."
 requires-python = ">=3.10"
 dependencies = [
     "pywa[fastapi]",

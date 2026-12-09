@@ -17,6 +17,7 @@ MANIFEST = [
         "emoji": "🧭",
         "feature": "filters",
         "description": "Route messages with composable filters.",
+        "kind": "recipe",
     },
     {
         "slug": "02-order-bot",
@@ -24,6 +25,15 @@ MANIFEST = [
         "emoji": "🍕",
         "feature": "types",
         "description": "Browse a categorized menu.",
+    },
+    {
+        "slug": "ai-starter",
+        "title": "AI Starter",
+        "emoji": "🤖",
+        "feature": "llm",
+        "description": "A production-style assistant.",
+        "kind": "starter",
+        "async_only": True,
     },
 ]
 
@@ -43,6 +53,7 @@ TREE = {
         {"path": "examples/01-message-router/main.py", "type": "blob"},
         {"path": "examples/01-message-router/pyproject.toml", "type": "blob"},
         {"path": "examples/02-order-bot/main.py", "type": "blob"},
+        {"path": "examples/ai-starter/main.py", "type": "blob"},
     ],
     "truncated": False,
 }
@@ -50,6 +61,7 @@ TREE = {
 RAW_FILES = {
     "examples/01-message-router/main.py": MAIN_PY_SRC,
     "examples/01-message-router/pyproject.toml": "pywa[server]\n",
+    "examples/ai-starter/main.py": MAIN_PY_SRC,
 }
 
 
@@ -139,6 +151,25 @@ def test_list_examples_prints_all_slugs(mocker, capsys):
         assert example["title"] in out
         assert example["description"] in out
     assert "pywa new examples <slug>" in out
+
+
+def test_list_examples_groups_starters_before_recipes(mocker, capsys):
+    _install_router(mocker, _default_routes("master"))
+    cli.list_examples(ref="master")
+    out = capsys.readouterr().out
+    assert "Starters" in out and "Recipes" in out
+    assert (
+        out.index("ai-starter") < out.index("Recipes") < out.index("01-message-router")
+    )
+
+
+def test_list_examples_without_kind_counts_as_recipe(mocker, capsys):
+    legacy = [{k: v for k, v in e.items() if k != "kind"} for e in MANIFEST]
+    url = _manifest_url("master")
+    _install_router(mocker, {url: _response(url, status_code=200, json=legacy)})
+    cli.list_examples(ref="master")
+    out = capsys.readouterr().out
+    assert "Recipes" in out and "01-message-router" in out
 
 
 def test_list_examples_propagates_fetch_errors(mocker):
@@ -646,6 +677,17 @@ def test_download_example_respects_custom_out_path(mocker, tmp_path):
     assert (out_dir / "01-message-router" / "main.py").exists()
 
 
+def test_download_example_async_only_starter_is_never_converted(
+    mocker, tmp_path, capsys
+):
+    _install_router(mocker, _default_routes("master"))
+    cli.download_example(
+        name="ai-starter", is_async=False, out_path=tmp_path, ref="master"
+    )
+    assert (tmp_path / "ai-starter" / "main.py").read_text() == MAIN_PY_SRC
+    assert "async-only" in capsys.readouterr().out
+
+
 def test_download_example_respects_ref(mocker, tmp_path):
     _install_router(mocker, _default_routes("v2.0.0"))
     cli.download_example(
@@ -908,6 +950,9 @@ def _example_env() -> dict[str, str]:
         "PYWA_WABA_ID": "100000000000000",
         "PYWA_BUSINESS_PRIVATE_KEY": "dummy-private-key-for-import-smoke-test",
         "LOAN_FLOW_ID": "test-flow-id",
+        "PYWA_VERIFY_TOKEN": "dummy-verify-token",
+        "AGENT_IDS": "972501234567",  # support-desk refuses to start without agents
+        "NOTIFY_API_KEY": "k" * 24,  # notification-service refuses a weak key
     }
 
 
@@ -931,11 +976,16 @@ def test_example_main_is_importable(example_main, tmp_path, monkeypatch):
     for key, value in _example_env().items():
         monkeypatch.setenv(key, value)
 
+    modules_before = set(sys.modules)
     try:
         runpy.run_path(str(example_dir / "main.py"), run_name="pywa_example_under_test")
     finally:
-        # Avoid leaking a stale `flow_json` module into other parametrizations/tests.
-        sys.modules.pop("flow_json", None)
+        # Examples have sibling modules with generic names (`config`, `db`, `flow_json`...): never leak
+        # one example's copy into the next parametrization.
+        for name in set(sys.modules) - modules_before:
+            file = getattr(sys.modules[name], "__file__", None)
+            if file and str(example_dir) in str(file):
+                sys.modules.pop(name, None)
 
 
 def test_serve_application_access_and_http_log_flags(mocker, tmp_path, monkeypatch):
@@ -1178,3 +1228,31 @@ def test_bare_pywa_shows_the_help(monkeypatch, capsys):
     cli.main()
     out = capsys.readouterr().out
     assert "usage: pywa" in out and "Examples:" in out
+
+
+# ==========================================
+# Starters ship their own tests: run them in the repo's environment
+# ==========================================
+
+STARTER_DIRS = sorted(
+    d.parent for d in EXAMPLES_DIR.glob("*/tests") if (d.parent / "main.py").exists()
+)
+
+
+@pytest.mark.parametrize("starter", STARTER_DIRS, ids=lambda p: p.name)
+def test_starter_test_suite_passes(starter, tmp_path):
+    import subprocess
+
+    work = tmp_path / starter.name
+    shutil.copytree(starter, work, ignore=shutil.ignore_patterns("__pycache__", "data"))
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "TMPDIR": str(tmp_path)}
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-1000:]
