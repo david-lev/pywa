@@ -2247,8 +2247,8 @@ class GraphAPIAsync(GraphAPI):
     async def get_call_permissions(
         self,
         phone_id: str,
-        user_wa_id: str | None,
-        recipient: str | None,
+        user_wa_id: str | None = None,
+        recipient: str | None = None,
     ) -> dict:
         """
         Get call permissions for a user.

@@ -1049,6 +1049,17 @@ async def test_get_call_permissions(api, req):
 
 
 @pytest.mark.asyncio
+async def test_get_call_permissions_accepts_a_single_identifier(api, req):
+    # The client passes only one of `user_wa_id` / `recipient` (a BSUID goes in `recipient`).
+    await api.get_call_permissions(phone_id="p1", recipient="US.123")
+    req.assert_called_once_with(
+        method="GET",
+        endpoint="/p1/call_permissions",
+        params={"recipient": "US.123"},
+    )
+
+
+@pytest.mark.asyncio
 async def test_initiate_call_requires_to_or_recipient(api, req):
     with pytest.raises(ValueError):
         await api.initiate_call(
