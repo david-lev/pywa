@@ -677,3 +677,68 @@ async def test_async_api_request_logs_summary(caplog):
     await api._request("POST", "/123/messages", json={"to": "1"})
     assert "POST /123/messages -> 200" in caplog.text
     assert "SECRET-TOKEN" not in caplog.text
+
+
+def _async_sent_message(interactive_type=None):
+    from unittest import mock
+
+    from pywa.types.sent_update import RecipientType
+
+    wa = WhatsAppAsync(phone_id="1122334455667", token="xyz", filter_updates=False)
+    wa.listen = mock.AsyncMock(return_value="UPDATE")
+    sent = SentMessageAsync.from_sent_update(
+        client=wa,
+        update={
+            "messaging_product": "whatsapp",
+            "contacts": [{"input": "16505555555", "wa_id": "16505555555"}],
+            "messages": [{"id": "wamid.X"}],
+        },
+        from_phone_id=wa.phone_id,
+        recipient_type=RecipientType.WA_ID,
+        interactive_type=interactive_type,
+    )
+    return wa, sent
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("method", "interactive_type"),
+    [
+        ("wait_for_reply", None),
+        ("wait_for_completion", "FLOW"),
+        ("wait_for_call_permission", "CALL_PERMISSION_REQUEST"),
+        ("wait_for_incoming_voice_call", "VOICE_CALL"),
+    ],
+)
+async def test_async_sent_message_wait_for_returns_listened_update(
+    method, interactive_type
+):
+    from pywa.types.others import InteractiveType
+
+    wa, sent = _async_sent_message(
+        interactive_type=InteractiveType[interactive_type] if interactive_type else None
+    )
+    assert await getattr(sent, method)() == "UPDATE"
+    wa.listen.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_async_result_builds_next_page_with_same_type_and_factory():
+    from unittest import mock
+
+    wa = mock.MagicMock()
+    wa.api._request = mock.AsyncMock(
+        return_value={"data": [{"n": 2}], "paging": {"cursors": {}}}
+    )
+    first = ResultAsync(
+        wa=wa,
+        response={
+            "data": [{"n": 1}],
+            "paging": {"next": "https://graph.facebook.com/v22.0/x?after=c"},
+        },
+        item_factory=lambda d: d["n"],
+    )
+    second = await first.next()
+    assert type(second) is ResultAsync
+    assert list(second) == [2]
+    assert await first.all() == [1, 2]

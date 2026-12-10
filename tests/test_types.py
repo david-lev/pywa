@@ -718,3 +718,22 @@ async def test_group_join_requests_result_pagination_async():
     empty_after_last = await second_page.next()
     assert isinstance(empty_after_last, GroupJoinRequestsResultAsync)
     assert list(empty_after_last) == []
+
+
+def test_sent_message_deprecated_recipient_and_sender():
+    from pywa.errors import PywaDeprecationWarning
+
+    sm = SentMessage.from_sent_update(
+        client=wa,
+        update={
+            "messaging_product": "whatsapp",
+            "contacts": [{"input": "16505555555", "wa_id": "16505555555"}],
+            "messages": [{"id": "wamid.X"}],
+        },
+        from_phone_id=wa.phone_id,
+        recipient_type=RecipientType.WA_ID,
+    )
+    with pytest.warns(PywaDeprecationWarning):
+        assert sm.recipient == "16505555555"
+    with pytest.warns(PywaDeprecationWarning):
+        assert sm.sender == wa.phone_id
