@@ -444,6 +444,7 @@ def test_all_methods_are_overwritten_in_async(overrides):
         "_httpx_client",
         "_flow_req_cls",
         "_api_fields",
+        "_build_page",
         "is_quick_reply",
         "country_code",
     }

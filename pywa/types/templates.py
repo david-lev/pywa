@@ -4605,6 +4605,19 @@ class TemplatesResult(Result[TemplateDetails]):
             "are_translations_complete"
         ]
 
+    def _build_page(self, response: dict) -> TemplatesResult:
+        if "summary" not in response:
+            response = {
+                **response,
+                "summary": {
+                    "total_count": self.total_count,
+                    "message_template_count": self.message_template_count,
+                    "message_template_limit": self.message_template_limit,
+                    "are_translations_complete": self.are_translations_complete,
+                },
+            }
+        return self.__class__(wa=self._wa, response=response)
+
     def __repr__(self) -> str:
         return (
             f"TemplatesResult({self._data!r}, has_next={self.has_next!r}, has_previous={self.has_previous!r}, "
