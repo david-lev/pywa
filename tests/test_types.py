@@ -1,12 +1,14 @@
 import datetime
 from unittest.mock import MagicMock, call
 
+import httpx
 import pytest
 
 from pywa import WhatsApp, types
 from pywa.types import Result
 from pywa.types.chat import Chat, ChatType
 from pywa.types.flows import FlowDetails
+from pywa.types.groups import GroupJoinRequestsResult
 from pywa.types.sent_update import (
     InitiatedCall,
     RecipientType,
@@ -14,6 +16,12 @@ from pywa.types.sent_update import (
     SentTemplate,
     SentTemplateStatus,
 )
+from pywa.types.templates import TemplatesResult
+from pywa_async import WhatsApp as WhatsAppAsync
+from pywa_async.types.groups import (
+    GroupJoinRequestsResult as GroupJoinRequestsResultAsync,
+)
+from pywa_async.types.templates import TemplatesResult as TemplatesResultAsync
 
 wa = WhatsApp(phone_id="123456789", token="token")
 
@@ -481,3 +489,251 @@ def test_repr(wa_result, fake_item_factory, response_data):
     assert "Result" in r
     assert "has_next=True" in r
     assert "has_previous=True" in r
+
+
+def _make_template_payload(template_id: str) -> dict:
+    return {
+        "id": template_id,
+        "name": f"template_{template_id}",
+        "language": "en_US",
+        "status": "APPROVED",
+        "category": "MARKETING",
+        "parameter_format": "POSITIONAL",
+        "components": [{"type": "BODY", "text": "Hello"}],
+    }
+
+
+def _make_join_request_payload(req_id: str) -> dict:
+    return {
+        "join_request_id": req_id,
+        "user_id": f"US.{req_id}",
+        "wa_id": f"1650000000{req_id}",
+        "creation_timestamp": 1700000000,
+    }
+
+
+def test_templates_result_pagination_sync():
+    summary = {
+        "total_count": 2,
+        "message_template_count": 2,
+        "message_template_limit": 250,
+        "are_translations_complete": True,
+    }
+    pages = [
+        {
+            "data": [_make_template_payload("1")],
+            "paging": {
+                "cursors": {"after": "c1"},
+                "next": "https://graph.facebook.com/v26.0/123/message_templates?after=c1",
+            },
+            "summary": summary,
+        },
+        {
+            "data": [_make_template_payload("2")],
+            "paging": {
+                "cursors": {"before": "c1", "after": "c2"},
+                "previous": "https://graph.facebook.com/v26.0/123/message_templates?before=c1",
+            },
+            "summary": summary,
+        },
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("after") == "c1":
+            return httpx.Response(200, json=pages[1])
+        return httpx.Response(200, json=pages[0])
+
+    client = WhatsApp(
+        token="token",
+        session=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    first_page = client.get_templates(waba_id="123")
+    assert isinstance(first_page, TemplatesResult)
+    assert [t.id for t in first_page.all()] == ["1", "2"]
+
+    second_page = first_page.next()
+    assert isinstance(second_page, TemplatesResult)
+    assert [t.id for t in second_page] == ["2"]
+    assert second_page.total_count == 2
+
+    empty_after_last = second_page.next()
+    assert isinstance(empty_after_last, TemplatesResult)
+    assert list(empty_after_last) == []
+    assert empty_after_last.total_count == 2
+
+    back_to_first = second_page.previous()
+    assert isinstance(back_to_first, TemplatesResult)
+    assert [t.id for t in back_to_first] == ["1"]
+
+
+@pytest.mark.asyncio
+async def test_templates_result_pagination_async():
+    summary = {
+        "total_count": 2,
+        "message_template_count": 2,
+        "message_template_limit": 250,
+        "are_translations_complete": True,
+    }
+    pages = [
+        {
+            "data": [_make_template_payload("1")],
+            "paging": {
+                "cursors": {"after": "c1"},
+                "next": "https://graph.facebook.com/v26.0/123/message_templates?after=c1",
+            },
+            "summary": summary,
+        },
+        {
+            "data": [_make_template_payload("2")],
+            "paging": {
+                "cursors": {"before": "c1", "after": "c2"},
+                "previous": "https://graph.facebook.com/v26.0/123/message_templates?before=c1",
+            },
+            "summary": summary,
+        },
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("after") == "c1":
+            return httpx.Response(200, json=pages[1])
+        return httpx.Response(200, json=pages[0])
+
+    client = WhatsAppAsync(
+        token="token",
+        session=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    first_page = await client.get_templates(waba_id="123")
+    assert isinstance(first_page, TemplatesResultAsync)
+    assert [t.id for t in await first_page.all()] == ["1", "2"]
+
+    second_page = await first_page.next()
+    assert isinstance(second_page, TemplatesResultAsync)
+    assert [t.id for t in second_page] == ["2"]
+    assert second_page.total_count == 2
+
+    empty_after_last = await second_page.next()
+    assert isinstance(empty_after_last, TemplatesResultAsync)
+    assert list(empty_after_last) == []
+    assert empty_after_last.total_count == 2
+
+    back_to_first = await second_page.previous()
+    assert isinstance(back_to_first, TemplatesResultAsync)
+    assert [t.id for t in back_to_first] == ["1"]
+
+
+def test_group_join_requests_result_pagination_sync():
+    pages = [
+        {
+            "data": [_make_join_request_payload("1")],
+            "paging": {
+                "cursors": {"after": "c1"},
+                "next": "https://graph.facebook.com/v26.0/g1/join_requests?after=c1",
+            },
+        },
+        {
+            "data": [_make_join_request_payload("2")],
+            "paging": {
+                "cursors": {"before": "c1", "after": "c2"},
+                "previous": "https://graph.facebook.com/v26.0/g1/join_requests?before=c1",
+            },
+        },
+    ]
+    approved_bodies: list[bytes] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            approved_bodies.append(request.content)
+            return httpx.Response(200, json={"request_id": "op_1"})
+        if request.url.params.get("after") == "c1":
+            return httpx.Response(200, json=pages[1])
+        return httpx.Response(200, json=pages[0])
+
+    client = WhatsApp(
+        phone_id="111",
+        token="token",
+        session=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    first_page = client.get_group_join_requests(group_id="g1")
+    assert isinstance(first_page, GroupJoinRequestsResult)
+    assert [r.id for r in first_page.all()] == ["1", "2"]
+
+    second_page = first_page.next()
+    assert isinstance(second_page, GroupJoinRequestsResult)
+    assert [r.id for r in second_page] == ["2"]
+
+    op = first_page.approve_all(fetch_all=True)
+    assert op.request_id == "op_1"
+    assert len(approved_bodies) == 1
+
+    empty_after_last = second_page.next()
+    assert isinstance(empty_after_last, GroupJoinRequestsResult)
+    assert list(empty_after_last) == []
+
+
+@pytest.mark.asyncio
+async def test_group_join_requests_result_pagination_async():
+    pages = [
+        {
+            "data": [_make_join_request_payload("1")],
+            "paging": {
+                "cursors": {"after": "c1"},
+                "next": "https://graph.facebook.com/v26.0/g1/join_requests?after=c1",
+            },
+        },
+        {
+            "data": [_make_join_request_payload("2")],
+            "paging": {
+                "cursors": {"before": "c1", "after": "c2"},
+                "previous": "https://graph.facebook.com/v26.0/g1/join_requests?before=c1",
+            },
+        },
+    ]
+    rejected_bodies: list[bytes] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method in ("POST", "DELETE"):
+            rejected_bodies.append(request.content)
+            return httpx.Response(200, json={"request_id": "op_2"})
+        if request.url.params.get("after") == "c1":
+            return httpx.Response(200, json=pages[1])
+        return httpx.Response(200, json=pages[0])
+
+    client = WhatsAppAsync(
+        phone_id="111",
+        token="token",
+        session=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    first_page = await client.get_group_join_requests(group_id="g1")
+    assert isinstance(first_page, GroupJoinRequestsResultAsync)
+    assert [r.id for r in await first_page.all()] == ["1", "2"]
+
+    second_page = await first_page.next()
+    assert isinstance(second_page, GroupJoinRequestsResultAsync)
+    assert [r.id for r in second_page] == ["2"]
+
+    op = await first_page.reject_all(fetch_all=True)
+    assert op.request_id == "op_2"
+    assert len(rejected_bodies) == 1
+
+    empty_after_last = await second_page.next()
+    assert isinstance(empty_after_last, GroupJoinRequestsResultAsync)
+    assert list(empty_after_last) == []
+
+
+def test_sent_message_deprecated_recipient_and_sender():
+    from pywa.errors import PywaDeprecationWarning
+
+    sm = SentMessage.from_sent_update(
+        client=wa,
+        update={
+            "messaging_product": "whatsapp",
+            "contacts": [{"input": "16505555555", "wa_id": "16505555555"}],
+            "messages": [{"id": "wamid.X"}],
+        },
+        from_phone_id=wa.phone_id,
+        recipient_type=RecipientType.WA_ID,
+    )
+    with pytest.warns(PywaDeprecationWarning):
+        assert sm.recipient == "16505555555"
+    with pytest.warns(PywaDeprecationWarning):
+        assert sm.sender == wa.phone_id

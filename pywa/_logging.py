@@ -15,7 +15,7 @@ import re
 import sys
 import time
 import warnings
-from collections.abc import Iterator
+from collections.abc import Generator
 from typing import TYPE_CHECKING, TextIO, cast
 
 from .errors import ThrottlingError
@@ -126,7 +126,7 @@ _current_update: contextvars.ContextVar[tuple[str, str | None] | None] = (
 
 
 @contextlib.contextmanager
-def update_context(update_hash: str, endpoint: str | None) -> Iterator[None]:
+def update_context(update_hash: str, endpoint: str | None) -> Generator[None]:
     """Tag the lines of :func:`get_context_logger` loggers with this update while inside (per thread/task)."""
     token = _current_update.set((update_hash, endpoint))
     try:

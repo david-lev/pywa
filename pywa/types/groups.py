@@ -308,6 +308,13 @@ class GroupJoinRequestsResult(Result[GroupJoinRequest]):
         )
         self._group_id = group_id
 
+    def _build_page(self, response: dict) -> GroupJoinRequestsResult:
+        return self.__class__(
+            wa=self._wa,
+            response=response,
+            group_id=self._group_id,
+        )
+
     def approve_all(
         self, *, fetch_all: bool = False, sleep: float = 0.0
     ) -> GroupOperation:

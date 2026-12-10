@@ -226,7 +226,7 @@ class BanInfo:
     def from_dict(cls, data: dict):
         return cls(
             state=WABABanState(data["waba_ban_state"]),
-            date=datetime.datetime.strptime(  # noqa: DTZ007 (naive date-only string, no tz to attach)
+            date=datetime.datetime.strptime(
                 data["waba_ban_date"], cls._date_fmt
             ).date(),
         )
@@ -397,7 +397,7 @@ class VolumeTierInfo:
             ),
             tier=(int(current_tier), int(max_tier)),
             pricing_category=PricingCategory(data["pricing_category"]),
-            effective_month=datetime.datetime.strptime(  # noqa: DTZ007 (naive date-only string, no tz to attach)
+            effective_month=datetime.datetime.strptime(
                 data["effective_month"], "%Y-%m"
             ).date(),
             region=data["region"],

@@ -1564,16 +1564,19 @@ class Result(Sequence[_T], Generic[_T]):
         """Cursor that points to the end of the page of data that has been returned."""
         return self._cursors.get("after")
 
+    def _build_page(self, response: dict) -> Result[_T]:
+        return self.__class__(
+            wa=self._wa, response=response, item_factory=self._item_factory
+        )
+
     @property
     def empty(self) -> Result[_T]:
         """Returns an empty Result instance."""
-        return Result(
-            wa=self._wa,
+        return self._build_page(
             response={
                 "data": [],
                 "paging": {"next": self._next_url, "cursors": self._cursors},
             },
-            item_factory=self._item_factory,
         )
 
     def next(self) -> Result[_T]:
@@ -1585,9 +1588,7 @@ class Result(Sequence[_T], Generic[_T]):
         if self.has_next:
             # noinspection PyProtectedMember
             response = self._wa.api._request(method="GET", endpoint=self._next_url)
-            return self.__class__(
-                wa=self._wa, response=response, item_factory=self._item_factory
-            )
+            return self._build_page(response=response)
         return self.empty
 
     def previous(self) -> Result[_T]:
@@ -1599,9 +1600,7 @@ class Result(Sequence[_T], Generic[_T]):
         if self.has_previous:
             # noinspection PyProtectedMember
             response = self._wa.api._request(method="GET", endpoint=self._previous_url)
-            return self.__class__(
-                wa=self._wa, response=response, item_factory=self._item_factory
-            )
+            return self._build_page(response=response)
         return self.empty
 
     def all(

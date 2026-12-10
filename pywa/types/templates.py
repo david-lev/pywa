@@ -1631,7 +1631,9 @@ class _BaseMediaHeaderComponent(BaseHeaderComponent, abc.ABC):
 
 class _BaseMediaParams(BaseParams, abc.ABC):
     format: HeaderFormatType
-    param_type: Literal[ParamType.IMAGE, ParamType.VIDEO, ParamType.DOCUMENT]
+    param_type: Literal[
+        ParamType.IMAGE, ParamType.VIDEO, ParamType.DOCUMENT, ParamType.GIF
+    ]
 
     def __init__(
         self,
@@ -4605,6 +4607,19 @@ class TemplatesResult(Result[TemplateDetails]):
             "are_translations_complete"
         ]
 
+    def _build_page(self, response: dict) -> TemplatesResult:
+        if "summary" not in response:
+            response = {
+                **response,
+                "summary": {
+                    "total_count": self.total_count,
+                    "message_template_count": self.message_template_count,
+                    "message_template_limit": self.message_template_limit,
+                    "are_translations_complete": self.are_translations_complete,
+                },
+            }
+        return self.__class__(wa=self._wa, response=response)
+
     def __repr__(self) -> str:
         return (
             f"TemplatesResult({self._data!r}, has_next={self.has_next!r}, has_previous={self.has_previous!r}, "
@@ -4755,7 +4770,7 @@ class MigrateTemplatesResult:
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self.migrated  # ty: ignore[invalid-return-type]
+        return self.migrated  # ty: ignore[invalid-explicit-return]
 
     @property
     def failed_templates(self) -> None:
@@ -4767,7 +4782,7 @@ class MigrateTemplatesResult:
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self.failed  # ty: ignore[invalid-return-type]
+        return self.failed  # ty: ignore[invalid-explicit-return]
 
 
 @dataclasses.dataclass(kw_only=True, slots=True, frozen=True)

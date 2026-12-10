@@ -142,7 +142,7 @@ class StrEnum(str, enum.Enum):
         )
 
         try:
-            return cls.UNKNOWN  # ty: ignore[unresolved-attribute]
+            return cls.UNKNOWN  # ty: ignore[missing-attribute]
         except AttributeError:
             raise TypeError(
                 f"{cls.__name__} must define an UNKNOWN enum member."

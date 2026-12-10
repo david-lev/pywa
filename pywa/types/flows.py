@@ -1809,10 +1809,10 @@ class _ComparableOpsMixin(_FlowExpr, abc.ABC):
     ) -> Condition:
         return Condition(self, operator, right)
 
-    def __eq__(self, other: _CompareOperand) -> Condition:  # ty: ignore[invalid-method-override]
+    def __eq__(self, other: _CompareOperand) -> Condition:  # ty: ignore[incompatible-method-override]
         return self._to_condition(other, "==")
 
-    def __ne__(self, other: _CompareOperand) -> Condition:  # ty: ignore[invalid-method-override]
+    def __ne__(self, other: _CompareOperand) -> Condition:  # ty: ignore[incompatible-method-override]
         return self._to_condition(other, "!=")
 
     def __gt__(self, other: _OrderCompareOperand) -> Condition:
