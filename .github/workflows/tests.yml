@@ -3,8 +3,6 @@ name: CI
 on:
   push:
   pull_request:
-  release:
-    types: [ published ]
 
 permissions:
   contents: read
@@ -12,13 +10,15 @@ permissions:
 jobs:
   tests:
     name: pytest
+    # The full OS/Python matrix runs on pull requests and on `master` only. Every push still runs `lint` and
+    # `coverage` (the whole suite on Python 3.10), so direct pushes to `dev` get fast feedback without 10 more jobs.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Every supported Python version, on the cheapest runner.
-          - { os: ubuntu-latest, python-version: '3.10' }
+          # Every supported Python version, on the cheapest runner (3.10 runs in the `coverage` job).
           - { os: ubuntu-latest, python-version: '3.11' }
           - { os: ubuntu-latest, python-version: '3.12' }
           - { os: ubuntu-latest, python-version: '3.13' }
