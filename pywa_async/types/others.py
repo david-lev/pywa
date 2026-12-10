@@ -250,16 +250,19 @@ class Result(_Result[_T], Sequence[_T]):
 
     _wa: WhatsAppAsync
 
+    def _build_page(self, response: dict) -> Result[_T]:
+        return self.__class__(
+            wa=self._wa, response=response, item_factory=self._item_factory
+        )
+
     @property
     def empty(self) -> Result[_T]:
         """Returns an empty Result instance."""
-        return Result(
-            wa=self._wa,
+        return self._build_page(
             response={
                 "data": [],
                 "paging": {"next": self._next_url, "cursors": self._cursors},
             },
-            item_factory=self._item_factory,
         )
 
     async def next(self) -> Result[_T]:
@@ -273,9 +276,7 @@ class Result(_Result[_T], Sequence[_T]):
             response = await self._wa.api._request(
                 method="GET", endpoint=self._next_url
             )
-            return Result(
-                wa=self._wa, response=response, item_factory=self._item_factory
-            )
+            return self._build_page(response=response)
         return self.empty
 
     async def previous(self) -> Result[_T]:
@@ -289,9 +290,7 @@ class Result(_Result[_T], Sequence[_T]):
             response = await self._wa.api._request(
                 method="GET", endpoint=self._previous_url
             )
-            return Result(
-                wa=self._wa, response=response, item_factory=self._item_factory
-            )
+            return self._build_page(response=response)
         return self.empty
 
     async def all(
