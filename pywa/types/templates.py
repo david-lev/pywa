@@ -1631,7 +1631,9 @@ class _BaseMediaHeaderComponent(BaseHeaderComponent, abc.ABC):
 
 class _BaseMediaParams(BaseParams, abc.ABC):
     format: HeaderFormatType
-    param_type: Literal[ParamType.IMAGE, ParamType.VIDEO, ParamType.DOCUMENT]
+    param_type: Literal[
+        ParamType.IMAGE, ParamType.VIDEO, ParamType.DOCUMENT, ParamType.GIF
+    ]
 
     def __init__(
         self,
@@ -4768,7 +4770,7 @@ class MigrateTemplatesResult:
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self.migrated  # ty: ignore[invalid-return-type]
+        return self.migrated  # ty: ignore[invalid-explicit-return]
 
     @property
     def failed_templates(self) -> None:
@@ -4780,7 +4782,7 @@ class MigrateTemplatesResult:
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self.failed  # ty: ignore[invalid-return-type]
+        return self.failed  # ty: ignore[invalid-explicit-return]
 
 
 @dataclasses.dataclass(kw_only=True, slots=True, frozen=True)

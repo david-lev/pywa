@@ -129,14 +129,11 @@ class SentMessage(_ClientShortcutsAsync, _PinUnpinActionsAsync, _SentMessage):
                 else ignore_updates_canceler
             )
 
-        return cast(
-            Message,
-            await self._client.listen(
-                to=self.listener_identifier,
-                filters=filters,
-                cancelers=cancelers,
-                timeout=timeout,
-            ),
+        return await self._client.listen(
+            to=self.listener_identifier,
+            filters=filters,
+            cancelers=cancelers,
+            timeout=timeout,
         )
 
     async def wait_until_read(
@@ -467,15 +464,12 @@ class SentMessage(_ClientShortcutsAsync, _PinUnpinActionsAsync, _SentMessage):
                 if cancelers
                 else ignore_updates_canceler
             )
-        return cast(
-            FlowCompletion,
-            await self._client.listen(
-                to=self.listener_identifier,
-                filters=pywa_filters.flow_completion
-                & (pywa_filters.replays_to(self.id) & (filters or pywa_filters.true)),
-                cancelers=cancelers,
-                timeout=timeout,
-            ),
+        return await self._client.listen(
+            to=self.listener_identifier,
+            filters=pywa_filters.flow_completion
+            & (pywa_filters.replays_to(self.id) & (filters or pywa_filters.true)),
+            cancelers=cancelers,
+            timeout=timeout,
         )
 
     async def wait_for_call_permission(
@@ -530,15 +524,12 @@ class SentMessage(_ClientShortcutsAsync, _PinUnpinActionsAsync, _SentMessage):
                 if cancelers
                 else ignore_updates_canceler
             )
-        return cast(
-            CallPermissionUpdate,
-            await self._client.listen(
-                to=self.listener_identifier,
-                filters=pywa_filters.call_permission_update
-                & (pywa_filters.replays_to(self.id) & (filters or pywa_filters.true)),
-                cancelers=cancelers,
-                timeout=timeout,
-            ),
+        return await self._client.listen(
+            to=self.listener_identifier,
+            filters=pywa_filters.call_permission_update
+            & (pywa_filters.replays_to(self.id) & (filters or pywa_filters.true)),
+            cancelers=cancelers,
+            timeout=timeout,
         )
 
     async def wait_for_incoming_voice_call(
@@ -589,16 +580,13 @@ class SentMessage(_ClientShortcutsAsync, _PinUnpinActionsAsync, _SentMessage):
                 if cancelers
                 else ignore_updates_canceler
             )
-        return cast(
-            CallConnect,
-            await self._client.listen(
-                to=self.listener_identifier,
-                filters=pywa_filters.call_connect
-                & pywa_filters.incoming_call
-                & (filters or pywa_filters.true),
-                cancelers=cancelers,
-                timeout=timeout,
-            ),
+        return await self._client.listen(
+            to=self.listener_identifier,
+            filters=pywa_filters.call_connect
+            & pywa_filters.incoming_call
+            & (filters or pywa_filters.true),
+            cancelers=cancelers,
+            timeout=timeout,
         )
 
 

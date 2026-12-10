@@ -83,7 +83,7 @@ class _CallShortcuts:
             stacklevel=2,
         )
         return (
-            self.from_user.wa_id if hasattr(self, "from_user") else self.from_phone_id  # ty:ignore[unresolved-attribute]
+            self.from_user.wa_id if hasattr(self, "from_user") else self.from_phone_id  # ty:ignore[missing-attribute]
         )
 
     @property
@@ -98,7 +98,7 @@ class _CallShortcuts:
         )
 
         return (
-            self.metadata.phone_number_id if hasattr(self, "metadata") else self.chat.id  # ty:ignore[unresolved-attribute]
+            self.metadata.phone_number_id if hasattr(self, "metadata") else self.chat.id  # ty:ignore[missing-attribute]
         )
 
     def pre_accept(self, *, sdp: SessionDescription) -> SuccessResult:
@@ -769,12 +769,8 @@ def _day_to_weekday(day: dict[str, str]) -> WeekDay:
     """
     # noinspection PyArgumentList
     return _day_to_weekday_map[day["day_of_week"]](
-        open_time=datetime.datetime.strptime(  # noqa: DTZ007 (naive time-only string, no tz to attach)
-            day["open_time"], "%H%M"
-        ).time(),
-        close_time=datetime.datetime.strptime(  # noqa: DTZ007 (naive time-only string, no tz to attach)
-            day["close_time"], "%H%M"
-        ).time(),
+        open_time=datetime.datetime.strptime(day["open_time"], "%H%M").time(),
+        close_time=datetime.datetime.strptime(day["close_time"], "%H%M").time(),
     )
 
 
@@ -803,15 +799,9 @@ class HolidaySchedule:
     @classmethod
     def from_dict(cls, data: dict) -> HolidaySchedule:
         return cls(
-            date=datetime.datetime.strptime(  # noqa: DTZ007 (naive date-only string, no tz to attach)
-                data["date"], "%Y-%m-%d"
-            ).date(),
-            start_time=datetime.datetime.strptime(  # noqa: DTZ007 (naive time-only string, no tz to attach)
-                data["start_time"], "%H%M"
-            ).time(),
-            end_time=datetime.datetime.strptime(  # noqa: DTZ007 (naive time-only string, no tz to attach)
-                data["end_time"], "%H%M"
-            ).time(),
+            date=datetime.datetime.strptime(data["date"], "%Y-%m-%d").date(),
+            start_time=datetime.datetime.strptime(data["start_time"], "%H%M").time(),
+            end_time=datetime.datetime.strptime(data["end_time"], "%H%M").time(),
         )
 
 

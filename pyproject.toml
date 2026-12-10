@@ -79,8 +79,8 @@ dev = [
     "pytest-cov~=7.0",
     "pytest-asyncio~=1.3",
     "pytest-mock~=3.15",
-    "ruff~=0.16",
-    "ty>=0.0.65",
+    "ruff~=0.17",
+    "ty~=1.3",
     "pre-commit~=4.5",
     "cryptography>=46,<51",
     "python-dotenv~=1.0",
@@ -135,13 +135,20 @@ extend-select = [
 [tool.ty.src]
 include = ["pywa*", "tests/static_typing"]
 
+[tool.ty.rules]
+# The sync/async type pairs and the template/sent-update class hierarchies deliberately narrow or
+# redefine inherited fields (e.g. `name: None` on authentication templates, read-only `recipient`).
+incompatible-mutable-override = "ignore"
+incompatible-property-override = "ignore"
+incompatible-attribute-override = "ignore"
+
 [[tool.ty.overrides]]
 # `pywa_async` mirrors `pywa` but overrides every networking method as `async def`,
 # which is intentionally not Liskov-substitutable for the sync base class.
 include = ["pywa_async/**"]
 
 [tool.ty.overrides.rules]
-invalid-method-override = "ignore"
+incompatible-method-override = "ignore"
 
 [tool.pytest.ini_options]
 # The starters in `examples/` have their own `tests/` with modules named `config`, `db` and `main`, which

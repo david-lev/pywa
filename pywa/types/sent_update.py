@@ -174,7 +174,7 @@ class SentMessage(_SentUpdate, _PinUnpinActions):
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self.chat.id  # ty: ignore[invalid-return-type]
+        return self.chat.id  # ty: ignore[invalid-explicit-return]
 
     @property
     def sender(self) -> None:
@@ -184,7 +184,7 @@ class SentMessage(_SentUpdate, _PinUnpinActions):
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self.from_phone_id  # ty: ignore[invalid-return-type]
+        return self.from_phone_id  # ty: ignore[invalid-explicit-return]
 
     @classmethod
     def from_sent_update(

@@ -535,7 +535,7 @@ class WhatsApp(Server, _HandlerDecorators, _Listeners):
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self.waba_id  # ty: ignore[invalid-return-type]
+        return self.waba_id  # ty: ignore[invalid-explicit-return]
 
     @business_account_id.setter
     def business_account_id(self, value: str) -> None:

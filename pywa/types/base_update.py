@@ -1339,7 +1339,7 @@ class BaseUserUpdate(BaseUpdate, _ClientShortcuts, abc.ABC):
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self.from_user.wa_id  # ty: ignore[invalid-return-type]
+        return self.from_user.wa_id  # ty: ignore[invalid-explicit-return]
 
     @property
     def recipient(self) -> None:
@@ -1351,7 +1351,7 @@ class BaseUserUpdate(BaseUpdate, _ClientShortcuts, abc.ABC):
             PywaDeprecationWarning,
             stacklevel=2,
         )
-        return self._internal_recipient  # ty: ignore[invalid-return-type]
+        return self._internal_recipient  # ty: ignore[invalid-explicit-return]
 
     @property
     def _internal_sender(self) -> str:

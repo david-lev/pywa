@@ -276,10 +276,14 @@ class ToMarkdown(HTMLParser):
             cell = self.text().replace("|", "\\|").replace("\n", " ")
             self.buf, self.cell = [], False
             self.table[-1].append(cell)
-        elif tag == "table":
-            if self.table_stack and self.table_stack.pop() and self.table is not None:
-                self.emit_table()
-                self.table = None
+        elif (
+            tag == "table"
+            and self.table_stack
+            and self.table_stack.pop()
+            and self.table is not None
+        ):
+            self.emit_table()
+            self.table = None
 
     def handle_data(self, data):
         if not self.in_article or self.skip:
