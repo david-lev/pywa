@@ -3,7 +3,11 @@
 
 > NOTE: pywa follows the [semver](https://semver.org/) versioning standard.
 
-#### 4.6.0 (2026-09-12) **Latest**
+#### 4.6.1 (2026-12-10) **Latest**
+
+- [types] fix `next()`, `previous()` and `all()` on `TemplatesResult` and `GroupJoinRequestsResult`, which raised `TypeError` since 4.0.0
+
+#### 4.6.0 (2026-09-12)
 
 - [server] raise an error when `app_secret` is missing and `validate_updates` is enabled, instead of disabling validation
 - [server] make `verify_token` optional and require it only when a `callback_url` is registered

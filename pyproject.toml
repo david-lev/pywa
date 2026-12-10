@@ -8,7 +8,7 @@ module-root = ""
 
 [project]
 name = "pywa"
-version = "4.6.0"
+version = "4.6.1"
 description = "🚀 Build WhatsApp Bots in Python • Fast, Effortless, Powerful"
 readme = "README.md"
 license = "MIT"
