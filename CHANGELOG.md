@@ -3,6 +3,10 @@
 
 > NOTE: pywa follows the [semver](https://semver.org/) versioning standard.
 
+#### Unreleased
+
+- [account_update] add the `WEBHOOK_CONFIG_UPDATED` event with `webhook_config_info`, and `filters.webhook_config_updated`
+
 #### 4.6.1 (2026-12-10) **Latest**
 
 - [types] fix `next()`, `previous()` and `all()` on `TemplatesResult` and `GroupJoinRequestsResult`, which raised `TypeError` since 4.0.0
