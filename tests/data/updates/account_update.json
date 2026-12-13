@@ -373,5 +373,29 @@
         ]
       }
     ]
+  },
+  "webhook_config_updated": {
+    "object": "whatsapp_business_account",
+    "entry": [
+      {
+        "id": "102290129340398",
+        "time": 1743451903,
+        "changes": [
+          {
+            "value": {
+              "event": "WEBHOOK_CONFIG_UPDATED",
+              "event_time": "2025-03-31T20:11:41+0000",
+              "actor": {
+                "description": "Partner's System User"
+              },
+              "details": {
+                "change_action": "subscribe"
+              }
+            },
+            "field": "account_update"
+          }
+        ]
+      }
+    ]
   }
 }

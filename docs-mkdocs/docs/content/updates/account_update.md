@@ -44,3 +44,11 @@
 ::: pywa.types.account_update.WABAInfo
     options:
       members: false
+
+::: pywa.types.account_update.WebhookConfigInfo
+    options:
+      members: false
+
+::: pywa.types.account_update.WebhookConfigChangeAction
+    options:
+      members: false
