@@ -34,6 +34,7 @@ class AccountUpdateEvent(helpers.StrEnum):
         VOLUME_BASED_PRICING_TIER_UPDATE: Indicates WABA’s volume-based pricing tier has been updated.
         ACCOUNT_OFFBOARDED: Indicates WABA has been offboarded due to a device change or phone number reregistration.
         ACCOUNT_RECONNECTED: Indicates WABA has been reconnected after a device change or phone number reregistration.
+        WEBHOOK_CONFIG_UPDATED: Indicates an app's webhook subscription on the WABA changed. See ``webhook_config_info``. Not listed in Meta's documentation.
     """
 
     ACCOUNT_DELETED = "ACCOUNT_DELETED"
@@ -56,6 +57,24 @@ class AccountUpdateEvent(helpers.StrEnum):
     VOLUME_BASED_PRICING_TIER_UPDATE = "VOLUME_BASED_PRICING_TIER_UPDATE"
     ACCOUNT_OFFBOARDED = "ACCOUNT_OFFBOARDED"
     ACCOUNT_RECONNECTED = "ACCOUNT_RECONNECTED"
+    WEBHOOK_CONFIG_UPDATED = "WEBHOOK_CONFIG_UPDATED"
+
+    UNKNOWN = "UNKNOWN"
+
+
+class WebhookConfigChangeAction(helpers.StrEnum):
+    """
+    What happened to the webhook subscription.
+
+    Attributes:
+        SUBSCRIBE: An app subscribed to the WABA's webhooks, or updated its subscription.
+        UNSUBSCRIBE: An app unsubscribed from the WABA's webhooks.
+    """
+
+    _normalize = str.lower
+
+    SUBSCRIBE = "subscribe"
+    UNSUBSCRIBE = "unsubscribe"
 
     UNKNOWN = "UNKNOWN"
 
@@ -431,6 +450,32 @@ class PartnerClientCertificationInfo:
         )
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class WebhookConfigInfo:
+    """
+    A change in an app's webhook subscription on the WABA.
+
+    Attributes:
+        change_action: What happened to the subscription.
+        event_time: When it happened (in UTC).
+        actor_description: Who made the change, as Meta describes it (e.g. ``Partner's System User``).
+    """
+
+    change_action: WebhookConfigChangeAction
+    event_time: datetime.datetime
+    actor_description: str | None
+
+    @classmethod
+    def from_dict(cls, data: dict):
+        return cls(
+            change_action=WebhookConfigChangeAction(data["details"]["change_action"]),
+            event_time=datetime.datetime.strptime(
+                data["event_time"], "%Y-%m-%dT%H:%M:%S%z"
+            ),
+            actor_description=data.get("actor", {}).get("description"),
+        )
+
+
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class AccountUpdate(BaseUpdate):
     """
@@ -450,6 +495,7 @@ class AccountUpdate(BaseUpdate):
         partner_client_certification_info: Partner-led business verification submission info. Only included for ``PARTNER_CLIENT_CERTIFICATION_STATUS_UPDATE`` event.
         country: ISO 3166-1 alpha-2 country code of the business primary location. Only included for ``BUSINESS_PRIMARY_LOCATION_COUNTRY_UPDATE`` event.
         phone_number: The business phone number the event is about. Only included for events about a single business phone number, such as ``ACCOUNT_VIOLATION`` and ``ACCOUNT_RESTRICTION`` events for calling.
+        webhook_config_info: The webhook subscription change. Only included for ``WEBHOOK_CONFIG_UPDATED`` event.
         shared_data: Shared data between handlers.
     """
 
@@ -464,6 +510,7 @@ class AccountUpdate(BaseUpdate):
     partner_client_certification_info: PartnerClientCertificationInfo | None
     country: str | None
     phone_number: str | None
+    webhook_config_info: WebhookConfigInfo | None
 
     _webhook_field = "account_update"
     _log_attr = "event"
@@ -509,4 +556,7 @@ class AccountUpdate(BaseUpdate):
             else None,
             country=value.get("country"),
             phone_number=value.get("phone_number"),
+            webhook_config_info=WebhookConfigInfo.from_dict(value)
+            if value["event"] == AccountUpdateEvent.WEBHOOK_CONFIG_UPDATED
+            else None,
         )

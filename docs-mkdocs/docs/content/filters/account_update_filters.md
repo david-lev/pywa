@@ -63,3 +63,7 @@
 ::: pywa.filters.account_reconnected
     options:
       members: false
+
+::: pywa.filters.webhook_config_updated
+    options:
+      members: false

@@ -1,3 +1,4 @@
+import datetime
 from collections.abc import Callable
 from typing import Any
 
@@ -7,8 +8,10 @@ from pywa.types import (
     MessageType,
 )
 from pywa.types.account_update import (
+    AccountUpdateEvent,
     CertificationRejectionReason,
     CertificationStatus,
+    WebhookConfigChangeAction,
 )
 from pywa.types.calls import (
     CallDirection,
@@ -229,6 +232,18 @@ TESTS: dict[str, dict[str, list[Callable[[Any], bool]]]] = {
         "pricing_tiering_update": [],
         "account_offboarded": [],
         "account_reconnected": [],
+        "webhook_config_updated": [
+            lambda u: u.event == AccountUpdateEvent.WEBHOOK_CONFIG_UPDATED,
+            lambda u: (
+                u.webhook_config_info.change_action
+                == WebhookConfigChangeAction.SUBSCRIBE
+                and u.webhook_config_info.event_time
+                == datetime.datetime(
+                    2025, 3, 31, 20, 11, 41, tzinfo=datetime.timezone.utc
+                )
+                and u.webhook_config_info.actor_description == "Partner's System User"
+            ),
+        ],
     },
 }
 

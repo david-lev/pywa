@@ -110,6 +110,7 @@ __all__ = [
     "voice",
     "volume_based_pricing_tier_update",
     "waba_id",
+    "webhook_config_updated",
     "with_tracker",
     "without_wa_id",
 ]
@@ -1218,4 +1219,10 @@ account_offboarded: Filter[types.AccountUpdate] = new(
 account_reconnected: Filter[types.AccountUpdate] = new(
     lambda _, u: u.event == types.account_update.AccountUpdateEvent.ACCOUNT_RECONNECTED,
     name="account_reconnected",
+)
+webhook_config_updated: Filter[types.AccountUpdate] = new(
+    lambda _, u: (
+        u.event == types.account_update.AccountUpdateEvent.WEBHOOK_CONFIG_UPDATED
+    ),
+    name="webhook_config_updated",
 )
