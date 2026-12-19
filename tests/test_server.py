@@ -1093,3 +1093,113 @@ def test_setup_console_logging_json_format(clean_logging):
 def test_setup_console_logging_rejects_unknown_format(clean_logging):
     with pytest.raises(ValueError, match="log format"):
         setup_console_logging(log_format="xml")
+
+
+# ==========================================
+# End-to-end through the real ASGI app (what `pywa dev` / `pywa run` serve), sync and async
+# ==========================================
+
+_E2E_SECRET = "s3cret"
+
+
+def _sign(body: bytes, secret: str = _E2E_SECRET) -> str:
+    import hashlib
+    import hmac
+
+    return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+
+
+@pytest.fixture(params=["sync", "async"])
+def e2e(request):
+    """A real Starlette app wrapping a client with one text handler, plus the list of ids it handled."""
+    import pywa_async
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # starlette's TestClient deprecation of httpx
+        from starlette.testclient import TestClient
+
+    seen: list[str] = []
+    cls = WhatsApp if request.param == "sync" else pywa_async.WhatsApp
+    wa = cls(
+        phone_id="1122334455667",
+        token="t",
+        verify_token="v",
+        app_secret=_E2E_SECRET,
+    )
+    if request.param == "sync":
+
+        @wa.on_message(filters.text)
+        def handler(_, msg):
+            seen.append(msg.id)
+
+    else:
+
+        @wa.on_message(pywa_async.filters.text)
+        async def handler(_, msg):
+            seen.append(msg.id)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        client = TestClient(wa._setup_and_get_starlette_app())
+    raw = json.dumps(
+        json.loads(
+            (
+                pathlib.Path(__file__).parent / "data" / "updates" / "message.json"
+            ).read_text(encoding="utf-8")
+        )["text"]
+    ).encode()
+    return client, raw, seen
+
+
+_JSON = {"Content-Type": "application/json"}
+
+
+def test_e2e_verification_handshake(e2e):
+    client, _, _ = e2e
+    ok = client.get(
+        "/",
+        params={
+            "hub.mode": "subscribe",
+            "hub.verify_token": "v",
+            "hub.challenge": "12345",
+        },
+    )
+    assert (ok.status_code, ok.text) == (200, "12345")
+    bad = client.get(
+        "/",
+        params={
+            "hub.mode": "subscribe",
+            "hub.verify_token": "nope",
+            "hub.challenge": "1",
+        },
+    )
+    assert bad.status_code == 403
+
+
+def test_e2e_unsigned_and_forged_updates_never_reach_handlers(e2e):
+    client, raw, seen = e2e
+    assert client.post("/", content=raw, headers=_JSON).status_code == 401
+    forged = {**_JSON, "X-Hub-Signature-256": _sign(raw, "wrong-secret")}
+    assert client.post("/", content=raw, headers=forged).status_code == 403
+    tampered = {**_JSON, "X-Hub-Signature-256": _sign(raw)}
+    assert (
+        client.post("/", content=raw + b" ", headers=tampered).status_code == 403
+    )  # signature of a different body
+    assert seen == []
+
+
+def test_e2e_signed_update_runs_handler_once_and_duplicates_are_dropped(e2e):
+    client, raw, seen = e2e
+    headers = {**_JSON, "X-Hub-Signature-256": _sign(raw)}
+    assert client.post("/", content=raw, headers=headers).status_code == 200
+    assert seen == ["wamid.xyzxyz"]
+    assert client.post("/", content=raw, headers=headers).status_code == 200
+    assert seen == ["wamid.xyzxyz"]  # Meta retries: same wamid is not handled twice
+
+
+def test_e2e_signed_non_json_body_is_acknowledged_but_not_handled(e2e):
+    client, _, seen = e2e
+    body = b"not json"
+    headers = {**_JSON, "X-Hub-Signature-256": _sign(body)}
+    assert client.post("/", content=body, headers=headers).status_code == 200
+    assert seen == []
