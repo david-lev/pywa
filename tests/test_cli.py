@@ -1256,3 +1256,40 @@ def test_starter_test_suite_passes(starter, tmp_path):
         check=False,
     )
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-1000:]
+
+
+def test_dev_banner_reflects_the_reload_flag(mocker, tmp_path, capsys):
+    target = tmp_path / "main.py"
+    target.write_text("")
+    fake_client = mocker.Mock(_server=None, _server_type=None, _uvicorn_workers=0)
+    mocker.patch("pywa.cli.discover_app_instance", return_value=("wa", fake_client))
+    mocker.patch("pywa.cli.setup_console_logging")
+    mocker.patch("uvicorn.run")
+
+    cli.serve_application(command="dev", path=target, reload=True)
+    assert "Reload   on" in capsys.readouterr().err
+
+    cli.serve_application(command="dev", path=target, reload=False)
+    err = capsys.readouterr().err
+    assert "Reload   off" in err and "Reload   on" not in err
+
+    cli.serve_application(command="run", path=target)
+    assert "Reload" not in capsys.readouterr().err
+
+
+def test_main_error_line_survives_a_console_that_cannot_encode_the_emoji(
+    mocker, monkeypatch, capsys
+):
+    import io
+
+    mocker.patch("pywa.cli.serve_application", side_effect=RuntimeError("kaboom"))
+    monkeypatch.setattr(sys, "argv", ["pywa", "run"])
+    legacy = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
+    monkeypatch.setattr(sys, "stdout", legacy)
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+    assert (
+        exc_info.value.code == 1
+    )  # exits cleanly instead of a UnicodeEncodeError traceback
+    legacy.flush()
+    assert b"Error: kaboom" in legacy.buffer.getvalue()

@@ -6,6 +6,7 @@
 #### Unreleased
 
 - [account_update] add the `WEBHOOK_CONFIG_UPDATED` event with `webhook_config_info`, and `filters.webhook_config_updated`
+- [cli] show `Reload off` in the `pywa dev --no-reload` banner, and don't crash on consoles that can't encode the `❌` in the error line (e.g. Windows cp1252)
 
 #### 4.6.1 (2026-12-10) **Latest**
 

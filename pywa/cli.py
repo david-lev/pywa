@@ -233,7 +233,10 @@ def serve_application(
     if http_log:
         banner_lines.append("HTTP     logging on")
     if command == "dev":
-        banner_lines.append("Reload   on (use `pywa run` for production)")
+        if uvicorn_kwargs.get("reload", True):
+            banner_lines.append("Reload   on (use `pywa run` for production)")
+        else:
+            banner_lines.append("Reload   off (--no-reload)")
     if log_format == "json":
         # a plain-text banner would break the JSON lines
         logging.getLogger("pywa.cli").info(
@@ -1251,8 +1254,18 @@ def main() -> None:
                 )
     # top-level CLI error boundary: report and exit, don't crash
     except Exception as e:  # noqa: BLE001
-        print(f"❌ Error: {e}")
+        _print_error(e)
         sys.exit(1)
+
+
+def _print_error(error: Exception) -> None:
+    """Print the CLI error line; never crash on consoles that can't encode the emoji (e.g. cp1252)."""
+    line = f"❌ Error: {error}"
+    try:
+        print(line)
+    except UnicodeEncodeError:
+        encoding = getattr(sys.stdout, "encoding", None) or "ascii"
+        print(line.encode(encoding, errors="replace").decode(encoding))
 
 
 if __name__ == "__main__":
